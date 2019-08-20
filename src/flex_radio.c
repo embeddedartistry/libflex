@@ -448,7 +448,7 @@ void radio1_configure()
 	radio1_config.synthesiser.B.frequency = RADIO1_FREQUENCY_HZ;
 	radio1_config.synthesiser.A.rfdiv = AX_RFDIV_0;
 	radio1_config.synthesiser.B.rfdiv = AX_RFDIV_0;
-	radio0_config.synthesiser.vco_type = AX_VCO_INTERNAL_EXTERNAL_INDUCTOR;
+	radio1_config.synthesiser.vco_type = AX_VCO_INTERNAL_EXTERNAL_INDUCTOR;
 	radio1_config.synthesiser.params.loop =
 		AX_PLLLOOP_INTERNAL_FILTER_BW_500_KHZ |
 		AX_PLLLOOP_FILTER_ENABLE_EXTERNAL; // From AXSEMI Example
