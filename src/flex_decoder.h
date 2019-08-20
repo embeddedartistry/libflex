@@ -11,6 +11,22 @@
 #define SWAP_ENDIAN_32(x) \
 	(((x >> 24) & 0xff) | ((x << 8) & 0xff0000) | ((x >> 8) & 0xff00) | ((x << 24) & 0xff000000))
 
+uint32_t* getWord(flex_frame_t* frame, unsigned word);
+
+/**
+ * Raw Synchronization
+ */
+
+flex_state_t check_sync_a1(flex_payload_t* flex_payload, uint16_t value);
+
+/**
+ * 4 FSK Raw Signal Decoding
+ */
+// TODO: this belongs in the radio driver?
+int flex_invc_correlator(const int16_t* p);
+unsigned sync_4fsk_find_peak(const uint8_t* payload, size_t len);
+void condition_data_4fsk(uint8_t* payload, size_t len, uint8_t* decoded);
+
 /// Computes the DFE coefficients (dfe_f, dfe_b) from thee channel state information
 void dfe_compute_coeff(dfe_t* dfe);
 
@@ -21,19 +37,55 @@ void dfe_compute(dfe_t* dfe, int16_t sample);
 /// with a previously-derived matrix
 void csi_compute(int16_t csi[4], const int16_t* p);
 
-bool process_biw(uint32_t biw_raw, flex_frame_t* frame);
-flex_state_t process_fiw(uint32_t fiw_raw, flex_frame_t* frame, flex_state_t next_state);
-void parse_for_additional_biws(flex_frame_t* frame);
-
+/**
+ * FSK Decoding to Blocks
+ */
+uint32_t get_flex_word(const uint8_t* payload, uint8_t word_position, flex_mode_t mode);
 void convert_to_blocks(const uint8_t* payload, size_t len, flex_mode_t mode, flex_frame_t* frame);
 void validate_blocks(flex_frame_t* frame);
+
+/**
+ * Validation
+ */
+bool validateBCH(uint32_t input);
+bool validateMotorolaChecksum(uint32_t word);
+void validate_single_block(flex_block_t* block);
+flex_val_result_t validateWord(uint32_t* word, flex_val_task_t task);
+flex_val_result_t validateNonBCHWord(uint32_t* word, flex_val_task_t);
+flex_val_result_t attempt_repair(uint32_t* word, flex_val_task_t task);
+flex_val_result_t attempt_repair_nonBCH(uint32_t* word, flex_val_task_t task);
+uint32_t recreate_crc(uint32_t input);
+
+/**
+ * FIW Processing
+ */
+flex_state_t process_fiw(uint32_t fiw_raw, flex_frame_t* frame, flex_state_t next_state);
+
+/**
+ * Block & Vector Processing
+ */
 bool check_for_idle_block(flex_frame_t* frame, uint8_t block);
-
 void find_all_non_instruction_vectors(flex_frame_t* frame);
+flex_vector_t decodeVector(flex_frame_t* frame, uint32_t vector_start, uint32_t address);
+uint32_t decodeAddress(flex_frame_t* frame, uint8_t address_start);
+uint32_t shortBinaryToCapcode(uint32_t address);
+uint32_t longBinaryToCapcode(uint32_t addr1, uint32_t addr2);
+bool checkForLongAddress(flex_frame_t* frame, uint8_t addr_pos);
+bool isAddressLong(uint32_t address_decoded);
+flex_alpha_msg_header_t decode_alpha_header(uint32_t first_word, uint32_t second_word);
+void decode_alpha_msg(flex_frame_t* frame, flex_alpha_msg_header_t* hdr, uint8_t start,
+					  uint8_t length, flex_parsed_msg_t* msg);
 
-unsigned sync_4fsk_find_peak(const uint8_t* payload, size_t len);
-void condition_data_4fsk(uint8_t* payload, size_t len, uint8_t* decoded);
+/**
+ * BIW Procssing
+ */
+bool process_biw(uint32_t biw_raw, flex_frame_t* frame);
+void process_biw_extra(uint32_t biw_raw);
+void parse_for_additional_biws(flex_frame_t* frame);
 
+/**
+ * Handler Registration
+ */
 void register_timestamp_function(timestamp_func_t func);
 void register_enqueue_func(enqueue_func_t func);
 void register_addr_filter_func(addr_filter_func_t func);

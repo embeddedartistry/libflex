@@ -4,6 +4,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#define MAX_FLEX_MSG_BUF_LEN 128
+
+/***************
+ * Enumerations *
+ ***************/
+
 typedef enum
 {
 	FLEX_FORMAT_SHORT,
@@ -12,12 +18,6 @@ typedef enum
 	FLEX_FORMAT_BINARY,
 	FLEX_FORMAT_MAX
 } flex_supported_format_e;
-
-typedef bool (*addr_filter_func_t)(uint32_t /*address */);
-typedef uint32_t (*timestamp_func_t)(void);
-typedef uint8_t (*enqueue_func_t)(uint32_t /* address */, uint32_t /*timestamp*/,
-								  flex_supported_format_e /*format*/, uint8_t /*length*/,
-								  uint8_t* /*message*/);
 
 typedef enum
 {
@@ -44,6 +44,61 @@ typedef enum
 	ADDR_LONG2,
 	ADDR_IDLE2,
 } flex_addr_type_e;
+
+typedef enum
+{
+	TASK_VALIDATE_CHECKSUM = (1 << 0),
+	TASK_REPAIR_1 = (1 << 1),
+	TASK_REPAIR_2 = (1 << 2),
+} flex_val_task_t;
+
+typedef enum
+{
+	VALIDATE_FAIL = 0,
+	VALIDATE_PASS,
+	VALIDATE_REPAIRED_1,
+	VALIDATE_REPAIRED_2,
+} flex_val_result_t;
+
+typedef enum
+{
+	FLEX_STATE_PREPARE_FOR_RX = 0,
+	FLEX_STATE_WAIT_FOR_RX,
+	FLEX_STATE_2FSK_PREPARE_RX_AT_1600_BPS,
+	FLEX_STATE_2FSK_PREPARE_RX_AT_3200_BPS,
+	FLEX_STATE_2FSK_RX,
+	FLEX_STATE_4FSK_PREPARE_RX_3200_BPS,
+	FLEX_STATE_4FSK_PREPARE_RX_6400_BPS,
+	FLEX_STATE_4FSK_SYNC_3200BPS,
+	FLEX_STATE_4FSK_SYNC_6400BPS,
+	FLEX_STATE_4FSK_SYNCED_3200BPS,
+	FLEX_STATE_4FSK_SYNCED_6400BPS,
+	FLEX_STATE_4FSK_RX,
+	FLEX_STATE_MAX,
+} flex_state_t;
+
+typedef enum
+{
+	FLEX_MODE_2FSK_1600BPS = 0,
+	FLEX_MODE_2FSK_3200BPS,
+	FLEX_MODE_4FSK_3200BPS,
+	FLEX_MODE_4FSK_6400BPS,
+	FLEX_MODE_RESYNC,
+	FLEX_MODE_MAX,
+} flex_mode_t;
+
+/********************
+ * Function Pointers *
+ ********************/
+
+typedef bool (*addr_filter_func_t)(uint32_t /*address */);
+typedef uint32_t (*timestamp_func_t)(void);
+typedef uint8_t (*enqueue_func_t)(uint32_t /* address */, uint32_t /*timestamp*/,
+								  flex_supported_format_e /*format*/, uint8_t /*length*/,
+								  uint8_t* /*message*/);
+/*************
+ * Structures *
+ *************/
 
 // mapping struct. A mapping like this is created for a short instruction vector
 typedef struct
@@ -100,34 +155,6 @@ typedef struct
 	flex_address_list_t addr_list;
 } flex_msg_t;
 
-typedef enum
-{
-	FLEX_STATE_PREPARE_FOR_RX = 0,
-	FLEX_STATE_WAIT_FOR_RX,
-	FLEX_STATE_2FSK_PREPARE_RX_AT_1600_BPS,
-	FLEX_STATE_2FSK_PREPARE_RX_AT_3200_BPS,
-	FLEX_STATE_2FSK_RX,
-	FLEX_STATE_4FSK_PREPARE_RX_3200_BPS,
-	FLEX_STATE_4FSK_PREPARE_RX_6400_BPS,
-	FLEX_STATE_4FSK_SYNC_3200BPS,
-	FLEX_STATE_4FSK_SYNC_6400BPS,
-	FLEX_STATE_4FSK_SYNCED_3200BPS,
-	FLEX_STATE_4FSK_SYNCED_6400BPS,
-	FLEX_STATE_4FSK_RX,
-	FLEX_STATE_MAX,
-} flex_state_t;
-
-typedef enum
-{
-	FLEX_MODE_2FSK_1600BPS = 0,
-	FLEX_MODE_2FSK_3200BPS,
-	FLEX_MODE_4FSK_3200BPS,
-	FLEX_MODE_4FSK_6400BPS,
-	FLEX_MODE_RESYNC,
-	FLEX_MODE_MAX,
-} flex_mode_t;
-
-// TODO: move to a different (internal) header
 typedef struct
 {
 	/// Tracks the frequency offset during 4-FSK reception
@@ -199,5 +226,14 @@ typedef struct
 	flex_frame_t frame;
 	bool frame_valid;
 } flex_payload_t;
+
+typedef struct
+{
+	uint32_t addr;
+	uint16_t length;
+	flex_supported_format_e format;
+	uint32_t timestamp;
+	uint8_t buffer[MAX_FLEX_MSG_BUF_LEN];
+} flex_parsed_msg_t;
 
 #endif // FLEX_TYPES_H_
