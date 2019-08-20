@@ -9,7 +9,7 @@
 #define FLEX_SYNC_A2REV 0x9C9A // A6C6??? 6C6A?
 #define FLEX_SYNC_ARESYNC 0xcb20
 #define FLEX_SYNC_C 0xed84
-#define FLEX_SYNC_CREV 0x21b7  // 127b?
+#define FLEX_SYNC_CREV 0x21b7 // 127b?
 
 #define BYTES_TO_ADVANCE_PER_BLOCK_1600BPS 32
 #define BYTES_TO_ADVANCE_PER_BLOCK_3200BPS 64
@@ -40,15 +40,15 @@
 
 // 1600 bps Bytes: 2 bytes for C-bar, Flex data is: 11 blocks * 8x32 bit words (256 bits = 32 bytes)
 #define RX_LENGTH_1600BPS 354
-// 3200 bps Bytes: 1 byte for leftover sync B + 2 bytes for C-bar, Flex data is: 11 blocks * 16x32 bit words (512 bits = 64 bytes)
+// 3200 bps Bytes: 1 byte for leftover sync B + 2 bytes for C-bar, Flex data is: 11 blocks * 16x32
+// bit words (512 bits = 64 bytes)
 #define RX_LENGTH_3200BPS 707
 // 3200 bps Bytes: No C-bar, Flex data is: 11 blocks * 16x32 bit words (512 bits = 64 bytes)
 #define RX_LENGTH_4FSK_3200BPS 704
 // 6400 bps Bytes: No C-bar, Flex data is: 11 blocks * 32x32 bit words (1024 bits = 128 bytes)
 #define RX_LENGTH_6400BPS 1408
 
-#define FSK4_SYNC_BYTES_3200BPS (2*12*2) // Pulled from AXSem Example
-#define FSK4_SYNC_BYTES_6400BPS ((2 * 32 - 6)*2) // Pulled from AXSem Example
-
+#define FSK4_SYNC_BYTES_3200BPS (2 * 12 * 2) // Pulled from AXSem Example
+#define FSK4_SYNC_BYTES_6400BPS ((2 * 32 - 6) * 2) // Pulled from AXSem Example
 
 #endif // FLEX_DEFS_H_

@@ -1,10 +1,11 @@
 #ifndef FLEX_TYPES_H_
 #define FLEX_TYPES_H_
 
-#include <stdint.h>
 #include <stdbool.h>
+#include <stdint.h>
 
-typedef enum {
+typedef enum
+{
 	FLEX_FORMAT_SHORT,
 	FLEX_FORMAT_NUMERIC,
 	FLEX_FORMAT_ALPHANUMERIC,
@@ -13,11 +14,13 @@ typedef enum {
 } flex_supported_format_e;
 
 typedef bool (*addr_filter_func_t)(uint32_t /*address */);
-typedef uint32_t(*timestamp_func_t)(void);
-typedef uint8_t(*enqueue_func_t)(uint32_t /* address */, uint32_t /*timestamp*/,
-	flex_supported_format_e /*format*/, uint8_t /*length*/, uint8_t* /*message*/);
+typedef uint32_t (*timestamp_func_t)(void);
+typedef uint8_t (*enqueue_func_t)(uint32_t /* address */, uint32_t /*timestamp*/,
+								  flex_supported_format_e /*format*/, uint8_t /*length*/,
+								  uint8_t* /*message*/);
 
-typedef enum {
+typedef enum
+{
 	VECTOR_SECURE = 0,
 	VECTOR_INSTRUCTION,
 	VECTOR_SHORT,
@@ -29,7 +32,8 @@ typedef enum {
 	VECTOR_NULL = 0xFF
 } flex_vector_e;
 
-typedef enum {
+typedef enum
+{
 	ADDR_IDLE1 = 0,
 	ADDR_LONG1,
 	ADDR_SHORT,
@@ -42,15 +46,17 @@ typedef enum {
 } flex_addr_type_e;
 
 // mapping struct. A mapping like this is created for a short instruction vector
-typedef struct {
+typedef struct
+{
 	uint8_t tempaddress;
-	uint32_t *addressp;
+	uint32_t* addressp;
 	uint8_t addresscount;
 	uint8_t frame;
 } flex_mapping_t;
 
 // alpha/hex/binary/secure/short-instruction vector
-typedef struct {
+typedef struct
+{
 	uint8_t length;
 	uint8_t start;
 	uint32_t address;
@@ -61,7 +67,8 @@ typedef struct {
 } flex_vector_t;
 
 // struct to hold the decoded alpha-message header information
-typedef struct {
+typedef struct
+{
 	uint16_t fragmentcheck;
 	uint8_t continued;
 	uint8_t fragmentnumber;
@@ -72,13 +79,15 @@ typedef struct {
 	uint32_t word;
 } flex_alpha_msg_header_t;
 
-typedef struct {
+typedef struct
+{
 	uint32_t* addresspointer;
 	uint8_t addresscount;
 } flex_address_list_t;
 
 // message struct, holds an entire message
-typedef struct {
+typedef struct
+{
 	uint32_t primaryaddresss;
 	char* messagep;
 	uint16_t messagelength;
@@ -91,7 +100,8 @@ typedef struct {
 	flex_address_list_t addr_list;
 } flex_msg_t;
 
-typedef enum {
+typedef enum
+{
 	FLEX_STATE_PREPARE_FOR_RX = 0,
 	FLEX_STATE_WAIT_FOR_RX,
 	FLEX_STATE_2FSK_PREPARE_RX_AT_1600_BPS,
@@ -107,7 +117,8 @@ typedef enum {
 	FLEX_STATE_MAX,
 } flex_state_t;
 
-typedef enum {
+typedef enum
+{
 	FLEX_MODE_2FSK_1600BPS = 0,
 	FLEX_MODE_2FSK_3200BPS,
 	FLEX_MODE_4FSK_3200BPS,
@@ -116,9 +127,9 @@ typedef enum {
 	FLEX_MODE_MAX,
 } flex_mode_t;
 
-
 // TODO: move to a different (internal) header
-typedef struct {
+typedef struct
+{
 	/// Tracks the frequency offset during 4-FSK reception
 	int16_t offset;
 	/// Shift register used to hold detected bits
@@ -135,7 +146,8 @@ typedef struct {
 	int16_t csi[4];
 } dfe_t;
 
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
 	uint8_t checksum : 4; // TODO: remove- We aren't storing checksum
 	uint8_t cycle : 4; // 0 to 14
 	uint8_t frame : 7; // 0 to 127
@@ -147,15 +159,16 @@ typedef struct __attribute__((packed)) {
 	uint8_t parity : 1; // TODO: remove- We aren't storing parity
 } flex_fiw_t;
 
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
 	uint8_t priority; // number of priority addresses at the start of addr field
 	uint8_t eob_info; // Indicates the start of the first address: (a1-a0)+1 (1-4)
 					  // and the presence of up to 3 extended BIW words
-		/*
-		* If the 'end of block info'-value is larger than 1, one or more extended BIW words are
-		* present in the block. These extended BIW words are used for extended system information
-		* and FLEX time information.
-		*/
+	/*
+	 * If the 'end of block info'-value is larger than 1, one or more extended BIW words are
+	 * present in the block. These extended BIW words are used for extended system information
+	 * and FLEX time information.
+	 */
 	uint8_t address_start;
 	uint8_t vector_start;
 	uint8_t carry_on; // indicating information for addresses pager will follow in the next
@@ -166,18 +179,21 @@ typedef struct __attribute__((packed)) {
 								// Indicates the number of high order frame number bits to be masked
 } flex_biw_t;
 
-typedef struct {
+typedef struct
+{
 	uint32_t word[8];
 	uint8_t checksum;
 } flex_block_t;
 
-typedef struct {
+typedef struct
+{
 	flex_fiw_t fiw;
 	flex_biw_t biw;
 	flex_block_t blocks[11]; // 11 blocks per frame!
 } flex_frame_t;
 
-typedef struct {
+typedef struct
+{
 	flex_mode_t mode;
 	dfe_t dfe;
 	flex_frame_t frame;

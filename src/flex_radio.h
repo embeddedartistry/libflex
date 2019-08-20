@@ -1,13 +1,13 @@
 #ifndef FLEX_RADIO_H_
 #define FLEX_RADIO_H_
 
-#include <stdint.h>
 #include "flex_types.h"
+#include <stdint.h>
 
 typedef enum
 {
-  RADIO_929MHZ = 0, // 929.6125 MHz Radio
-  RADIO_152_6_MHZ, // 152.6 MHz radio
+	RADIO_929MHZ = 0, // 929.6125 MHz Radio
+	RADIO_152_6_MHZ, // 152.6 MHz radio
 } flex_radio_t;
 
 void flex_radio_init(flex_radio_t radio);
