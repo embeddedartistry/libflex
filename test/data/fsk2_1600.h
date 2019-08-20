@@ -8,6 +8,7 @@
 // Numeric payload to A123456789
 extern const uint8_t fsk2_1600_numeric[FLEX_WORKING_PAYLOAD_SIZE];
 
+// Numeric payload to A123456789
 extern const uint8_t fsk2_1600_numeric2[FLEX_WORKING_PAYLOAD_SIZE];
 
 #endif

@@ -5,6 +5,7 @@
 
 #define FLEX_WORKING_PAYLOAD_SIZE 707
 
+/// Alphanumeric message to A123455555
 extern const uint8_t fsk2_3200_alpha[FLEX_WORKING_PAYLOAD_SIZE];
 
 #endif
