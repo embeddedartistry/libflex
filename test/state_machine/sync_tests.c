@@ -3,10 +3,10 @@
  * License: MIT. See LICENSE file for details.
  */
 
-#include "tests.h"
 #include "data/fsk_sync.h"
-#include <string.h>
 #include "flex_state_machine.h"
+#include "tests.h"
+#include <string.h>
 
 static flex_payload_t payload = {0};
 static uint8_t working_raw_payload[FLEX_SYNC_PAYLOAD_SIZE] = {0};
@@ -39,7 +39,8 @@ static void fsk2_1600_sync_test(void** state)
 	flex_state_t current_state = FLEX_STATE_WAIT_FOR_RX;
 	memcpy(working_raw_payload, fsk_sync_2fsk_1600bps, FLEX_SYNC_PAYLOAD_SIZE);
 
-	current_state = interpret_message(current_state, &payload, working_raw_payload, FLEX_SYNC_PAYLOAD_SIZE);
+	current_state =
+		interpret_message(current_state, &payload, working_raw_payload, FLEX_SYNC_PAYLOAD_SIZE);
 
 	assert_int_equal(current_state, FLEX_STATE_2FSK_PREPARE_RX_AT_1600_BPS);
 	assert_int_equal(payload.mode, FLEX_MODE_2FSK_1600BPS);
@@ -50,7 +51,8 @@ static void fsk2_3200_sync_test(void** state)
 	flex_state_t current_state = FLEX_STATE_WAIT_FOR_RX;
 	memcpy(working_raw_payload, fsk_sync_2fsk_3200bps, FLEX_SYNC_PAYLOAD_SIZE);
 
-	current_state = interpret_message(current_state, &payload, working_raw_payload, FLEX_SYNC_PAYLOAD_SIZE);
+	current_state =
+		interpret_message(current_state, &payload, working_raw_payload, FLEX_SYNC_PAYLOAD_SIZE);
 
 	assert_int_equal(current_state, FLEX_STATE_2FSK_PREPARE_RX_AT_3200_BPS);
 	assert_int_equal(payload.mode, FLEX_MODE_2FSK_3200BPS);

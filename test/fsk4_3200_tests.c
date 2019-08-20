@@ -3,6 +3,7 @@
  * License: MIT. See LICENSE file for details.
  */
 
+#include "flex_decoder.h"
 #include "tests.h"
 
 static void fsk4_3200_test(void** state) {}
