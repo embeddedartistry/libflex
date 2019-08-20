@@ -5,9 +5,7 @@
 
 #include "tests.h"
 
-static void sync_test(void** state)
-{
-}
+static void sync_test(void** state) {}
 
 #pragma mark - Public Functions -
 

@@ -5,9 +5,7 @@
 
 #include "tests.h"
 
-static void fsk4_1600_test(void** state)
-{
-}
+static void fsk4_1600_test(void** state) {}
 
 #pragma mark - Public Functions -
 
