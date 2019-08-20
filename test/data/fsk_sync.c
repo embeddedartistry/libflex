@@ -2,11 +2,11 @@
 
 // TODO: add a check for resync
 
-const uint8_t fsk_sync_2fsk_1600bps[8] = {
+const uint8_t fsk_sync_2fsk_1600bps[FLEX_SYNC_PAYLOAD_SIZE] = {
 	0x87, 0xc, 0xa6, 0xc6, 0x50, 0x8a, 0x7a, 0x99
 };
 
-const uint8_t fsk_sync_2fsk_3200bps[8] = {
+const uint8_t fsk_sync_2fsk_3200bps[FLEX_SYNC_PAYLOAD_SIZE] = {
 	 0x7b, 0x18, 0xa6, 0xc6, 0x50, 0x8a, 0x7a, 0x99
 };
 
