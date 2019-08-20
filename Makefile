@@ -28,7 +28,7 @@ docs: groundwork
 
 .PHONY: format
 format:
-	$(Q)tools/clang-format-libc.sh
+	$(Q)tools/format/clang-format-all.sh
 
 .PHONY : format-diff
 format-diff :
@@ -36,7 +36,7 @@ format-diff :
 
 .PHONY : format-check
 format-check :
-	$(Q)tools/clang-format-patch-libc.sh
+	$(Q)tools/format/clang-format-patch.sh
 
 .PHONY: list-targets
 list-targets: groundwork
