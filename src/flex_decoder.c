@@ -599,7 +599,7 @@ flex_vector_t decodeVector(flex_frame_t* frame, uint32_t vector_start, uint32_t 
             TASK_VALIDATE_CHECKSUM | TASK_REPAIR_2))
     {
         debug_printf("Irreparable vector discarded: %d, value: 0x%x\n",
-                vector_start, *getWord(frame, vector_start))
+                vector_start, *getWord(frame, vector_start));
         vec.type=VECTOR_NULL;
     }
     else
