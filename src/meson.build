@@ -2,6 +2,10 @@
 
 flex_files = files(
 	'csi.c',
+	'dfe.c',
+	'flex_decoder.c',
+	#'flex_radio.c',
+	'flex_state_machine.c',
 )
 
 libflex = static_library(
