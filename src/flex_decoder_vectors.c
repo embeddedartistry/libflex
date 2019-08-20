@@ -3,6 +3,12 @@
 #include "flex_defs.h"
 #include <assert.h>
 
+// Debug address decoding statements
+#define DEBUG_ADDRESS
+
+// Debug decoding statements
+#define DEBUG_DECODING
+
 static uint8_t getWordValidity(flex_frame_t* frame, uint8_t word);
 
 /**************

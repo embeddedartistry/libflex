@@ -14,12 +14,6 @@
 #define debug_printf(...)
 #endif
 
-// Debug decoding statements
-#define DEBUG_DECODING
-
-// Debug address decoding statements
-#define DEBUG_ADDRESS
-
 // TODO: handle carry on case? (carry on = 1 - traffic overflow into next frame)
 
 /*************
