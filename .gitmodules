@@ -1,3 +1,6 @@
 [submodule "meson-buildsystem"]
 	path = build
 	url = git@github.com:embeddedartistry/meson-buildsystem.git
+[submodule "tools/format"]
+	path = tools/format
+	url = git@github.com:embeddedartistry/format.git
