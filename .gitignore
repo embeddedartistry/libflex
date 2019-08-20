@@ -1,6 +1,9 @@
 # Generated folders
 buildresults
 
+# Sublime
+*.sublime*
+
 # Prerequisites
 *.d
 
