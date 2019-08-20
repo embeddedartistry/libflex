@@ -396,7 +396,8 @@ void process_biw_extra(uint32_t biw_raw)
 		// local id
 		case 0x0:
 			biw_raw >>= 17;
-			debug_printf("LOCAL ID SET: TIMEZONE=0x%x\n", REVERSE_BITS_8((uint8_t)biw_raw) & 0x1F);
+			debug_printf("LOCAL ID SET: TIMEZONE=0x%x\n",
+						 (uint8_t)REVERSE_BITS_8((uint8_t)biw_raw) & 0x1F);
 			debug_printf("WARNING: TIME NOT BEING HANDLED!\n");
 			break;
 		// MDY
@@ -851,6 +852,9 @@ void convert_to_blocks(const uint8_t* payload, size_t len, flex_mode_t mode, fle
 			debug_printf("Converting to blocks for 6400bps\n");
 			bytes_per_block = BYTES_TO_ADVANCE_PER_BLOCK_6400BPS;
 			break;
+		default:
+			assert(0);
+			break;
 	}
 
 	for(int block_counter = 0; block_counter < 11; block_counter++)
@@ -882,9 +886,10 @@ bool process_biw(uint32_t biw_raw, flex_frame_t* frame)
 #endif
 			break;
 		case VALIDATE_FAIL:
-
 			debug_printf("Unable to validate/repair BIW for flex frame. Discarding frame.\n");
 			return false;
+			break;
+		default:
 			break;
 	}
 
@@ -1023,6 +1028,8 @@ unsigned sync_4fsk_find_peak(const uint8_t* payload, size_t len)
 {
 	unsigned best_index = 0;
 	int best_corr = 0;
+
+	assert(len >= 16);
 
 	for(int i = 0; i < 8; i++)
 	{

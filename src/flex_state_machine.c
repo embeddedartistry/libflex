@@ -47,7 +47,7 @@ flex_state_t initial_rx_handler(flex_payload_t* flex_payload, const uint8_t* pay
 
 	if(len != 8)
 	{
-		debug_printf("Invalid packet length, returning to WAIT_FOR_RX state: %d\n", len);
+		debug_printf("Invalid packet length, returning to WAIT_FOR_RX state: %zu\n", len);
 	}
 	else
 	{
@@ -142,7 +142,7 @@ flex_state_t rx_2fsk_handler(flex_payload_t* flex_payload, const uint8_t* payloa
 		len -= offset;
 	}
 
-	debug_printf("Interpreting 2-FSK Message (len: %d)\n", len);
+	debug_printf("Interpreting 2-FSK Message (len: %zu)\n", len);
 
 	// First thing: check that C-bar is correct and in the first two bytes, or we've failed to RX
 	const uint16_t* sync_c_hdr = (const uint16_t*)(&payload[offset]);
@@ -224,7 +224,7 @@ flex_state_t rx_4fsk_sync_handler(flex_payload_t* flex_payload, uint8_t* payload
 flex_state_t rx_4fsk_handler(flex_payload_t* flex_payload, uint8_t* payload, size_t len)
 {
 	uint8_t offset = 0;
-	debug_printf("Interpreting 4-FSK Message (len %d)\n", len);
+	debug_printf("Interpreting 4-FSK Message (len %zu)\n", len);
 
 	// TODO: commonize with 2FSK decoding
 
