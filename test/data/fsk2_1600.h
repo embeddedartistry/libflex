@@ -17,4 +17,10 @@ extern const uint8_t fsk2_1600_numeric_phonenum_long_addr[FLEX_WORKING_PAYLOAD_S
 // Phone number (numeric) payload to A003455555 (short address)
 extern const uint8_t fsk2_1600_numeric_phonenum_short_addr[FLEX_WORKING_PAYLOAD_SIZE];
 
+// Short numeric payload to A123455555
+extern const uint8_t fsk2_1600_short_numeric_long_addr[FLEX_WORKING_PAYLOAD_SIZE];
+
+// Tone to A000455555
+extern const uint8_t fsk_1600_tone_short_addr[FLEX_WORKING_PAYLOAD_SIZE];
+
 #endif
