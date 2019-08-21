@@ -17,6 +17,7 @@ int main(void)
 	overall_result |= state_machine_fsk2_3200_tests();
 	overall_result |= state_machine_fsk4_1600_tests();
 	overall_result |= state_machine_fsk4_3200_tests();
+	overall_result |= decode_address_tests();
 
 	return overall_result;
 }

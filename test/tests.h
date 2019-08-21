@@ -24,5 +24,6 @@ int fsk2_1600_tests(void);
 int fsk2_3200_tests(void);
 int fsk4_1600_tests(void);
 int fsk4_3200_tests(void);
+int decode_address_tests(void);
 
 #endif // TEST_H_
