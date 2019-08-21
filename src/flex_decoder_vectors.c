@@ -2,6 +2,7 @@
 #include "flex_decoder.h"
 #include "flex_defs.h"
 #include <assert.h>
+#include <string.h>
 
 // Debug address decoding statements
 #define DEBUG_ADDRESS
@@ -21,6 +22,8 @@ static uint8_t getWordValidity(flex_frame_t* frame, uint8_t word);
 #else
 #define debug_printf(...)
 #endif
+
+static unsigned const char flex_numeric_decode[17] = "0123456789 U -][";
 
 /***********
  * Helpers *
@@ -82,7 +85,7 @@ uint32_t decodeAddress(flex_frame_t* frame, uint8_t addr_pos)
 #endif
 		address = longBinaryToCapcode(address, address2);
 #ifdef DEBUG_ADDRESS
-		debug_printf("Decoded long address: 0x%x\n", address);
+		debug_printf("Decoded long address: %d\n", address);
 #endif
 	}
 	else
@@ -144,7 +147,6 @@ flex_vector_t decodeVector(flex_frame_t* frame, uint32_t vector_start, uint32_t 
 			case VECTOR_NUMERIC_FORMAT:
 			case VECTOR_NUMERIC_NO:
 			case VECTOR_NUMERIC:
-				// TOD: something with beginning check bits?
 				vword >>= 10;
 				vec.length = (REVERSE_BITS_8((uint8_t)vword) & 7) + 1;
 				vword >>= 7;
@@ -206,7 +208,6 @@ flex_alpha_msg_header_t decode_alpha_header(uint32_t first_word, uint32_t second
 void decode_alpha_msg(flex_frame_t* frame, flex_alpha_msg_header_t* hdr, uint8_t start,
 					  uint8_t length, flex_parsed_msg_t* msg)
 {
-	// TODO: take in some kind of message struct and add to that?
 	uint8_t word_count;
 	uint8_t byte_count;
 
@@ -217,20 +218,12 @@ void decode_alpha_msg(flex_frame_t* frame, flex_alpha_msg_header_t* hdr, uint8_t
 
 	if(hdr->fragmentnumber == 0x03)
 	{
-		// TODO: in our final package to transmit over the network,
-		// we need a bit to specify if it's an initial fragment or not
-		// TODO: set message number
-		// TODO: set length
-		// TODO: set signature
 		debug_printf("New message received.\n");
 		// Offset by one byte for signature
 		byte_count = 1;
 	}
 	else
 	{
-		// TODO: specify that it's not an initial fragment
-		// TODO: set message number?
-		// TODO: set length
 		debug_printf("Message fragment received.\n");
 		// No offset required - no signature
 		byte_count = 0;
@@ -281,12 +274,11 @@ Message content: C (0x43) D (0x44) E (0x45) F (0x46) G (0x47) H (0x48) [Invalid 
 void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_index,
 						flex_parsed_msg_t* msg)
 {
-	static unsigned const char flex_numeric_decode[17] = "0123456789 U -][";
 	uint32_t current_word = 0;
 	unsigned count = 4;
 	unsigned start_offset = 0;
 	unsigned bits_in_curr_word = 21;
-	char digit;
+	unsigned char digit;
 
 	assert(frame && vec && msg);
 
@@ -319,7 +311,7 @@ void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_ind
 	}
 
 	// handle first word
-	for(int bit_in_word = 0; bit_in_word < bits_in_curr_word; bit_in_word++)
+	for(unsigned bit_in_word = 0; bit_in_word < bits_in_curr_word; bit_in_word++)
 	{
 		// Shift LSB from data word into digit
 		digit = (digit >> 1) & 0x0F;
@@ -337,7 +329,7 @@ void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_ind
 	}
 
 	// Get the second word if we are long...
-	if(isAddressLong)
+	if(isAddressLong(vec->address))
 	{
 		current_word = *getWord(frame, vec->start);
 	}
@@ -351,7 +343,7 @@ void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_ind
 
 	do
 	{
-		for(int bit_in_word = 0; bit_in_word < bits_in_curr_word; bit_in_word++)
+		for(unsigned bit_in_word = 0; bit_in_word < bits_in_curr_word; bit_in_word++)
 		{
 			// Shift LSB from data word into digit
 			digit = (digit >> 1) & 0x0F;
@@ -375,8 +367,90 @@ void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_ind
 	if(msg->length < MAX_FLEX_MSG_BUF_LEN)
 	{
 		msg->buffer[msg->length] = 0; // NULL terminate, at least for printing.
+		msg->length++;
 	}
 };
+
+void decode_tone_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_index,
+					 flex_parsed_msg_t* msg)
+{
+	uint8_t tone_type;
+	uint32_t word;
+	uint8_t digit = 0;
+	uint8_t count = 4;
+
+	assert(frame && vec && msg);
+
+	msg->length = 0;
+	msg->format = FLEX_FORMAT_SHORT;
+
+	word = *getWord(frame, vec_index);
+
+	tone_type = word >> 17;
+	tone_type = REVERSE_BITS_8(tone_type) & 0x3;
+
+	switch(tone_type)
+	{
+		case 0:
+			// Short numeric message
+			word <<= 9;
+			for(int bit_in_word = 0; bit_in_word < 12; bit_in_word++)
+			{
+				// Shift LSB from data word into digit
+				digit = (digit >> 1) & 0x0F;
+				if(word & 0x80000000)
+				{
+					digit ^= 0x08;
+				}
+				word <<= 1;
+				if(--count == 0)
+				{
+					count = 4;
+					msg->buffer[msg->length] = flex_numeric_decode[digit];
+					msg->length++;
+				}
+			}
+
+			if(isAddressLong(vec->address))
+			{
+				word = *getWord(frame, vec_index + 1);
+				for(int bit_in_word = 0; bit_in_word < 21; bit_in_word++)
+				{
+					// Shift LSB from data word into digit
+					digit = (digit >> 1) & 0x0F;
+					if(word & 0x80000000)
+					{
+						digit ^= 0x08;
+					}
+					word <<= 1;
+					if(--count == 0)
+					{
+						count = 4;
+						msg->buffer[msg->length] = flex_numeric_decode[digit];
+						msg->length++;
+					}
+				}
+			}
+			break;
+		case 1:
+			// Tone source: 8 sources + 9-30 spare bits
+		case 2:
+			// Tone source: 8 shources, 0-63 message num, 3-24 spare bits
+		case 3:
+			// Spare message type
+
+			/* For now, we're just marking these as tone */
+			debug_printf("Tone type %d not being parsed\n", tone_type);
+			memcpy(msg->buffer, "tone", 4);
+			msg->length = 4;
+	}
+
+	if(msg->length < MAX_FLEX_MSG_BUF_LEN)
+	{
+		msg->buffer[msg->length] = 0; // NULL terminate, at least for printing.
+		msg->length++;
+	}
+}
 
 void find_all_instruction_vectors(flex_frame_t* frame)
 {

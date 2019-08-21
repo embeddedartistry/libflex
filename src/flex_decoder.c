@@ -38,7 +38,7 @@ void enqueue_message(flex_parsed_msg_t* msg)
 {
 	debug_printf("[To: %d] [@: %d] (fmt: %d) (len: %d)\n", msg->addr, msg->timestamp, msg->format,
 				 msg->length);
-	if(msg->format == FLEX_FORMAT_ALPHANUMERIC || msg->format == FLEX_FORMAT_NUMERIC)
+	if(msg->format != FLEX_FORMAT_BINARY)
 	{
 		debug_printf("Message: %s\n", msg->buffer);
 	}
@@ -111,8 +111,13 @@ void find_all_non_instruction_vectors(flex_frame_t* frame)
 
 		switch(vec.type)
 		{
-			case VECTOR_NUMERIC_NO:
+			case VECTOR_SHORT:
+				decode_tone_msg(frame, &vec, counter + vector_start - 1, &msg);
+				enqueue_message(&msg);
 				break;
+			case VECTOR_HEX:
+				break;
+			case VECTOR_NUMERIC_NO:
 			case VECTOR_NUMERIC:
 			case VECTOR_NUMERIC_FORMAT:
 				decode_numeric_msg(frame, &vec, counter + vector_start - 1, &msg);

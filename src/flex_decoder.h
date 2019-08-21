@@ -78,6 +78,8 @@ void decode_alpha_msg(flex_frame_t* frame, flex_alpha_msg_header_t* hdr, uint8_t
 					  uint8_t length, flex_parsed_msg_t* msg);
 void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_index,
 						flex_parsed_msg_t* msg);
+void decode_tone_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_index,
+					 flex_parsed_msg_t* msg);
 
 /**
  * BIW Procssing
