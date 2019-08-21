@@ -18,7 +18,7 @@ static void decode_long_address_full_payload(void** state)
 	memset(&payload, 0, sizeof(flex_payload_t));
 	memset(working_raw_payload, 0, FLEX_WORKING_PAYLOAD_SIZE);
 	payload.mode = FLEX_MODE_2FSK_1600BPS;
-	memcpy(working_raw_payload, fsk2_1600_numeric2, FLEX_WORKING_PAYLOAD_SIZE);
+	memcpy(working_raw_payload, fsk2_1600_numeric, FLEX_WORKING_PAYLOAD_SIZE);
 
 	if(working_raw_payload[0] == 0x55)
 	{
