@@ -20,7 +20,7 @@
  * Prototypes *
  *************/
 
-static void enqueue_message(flex_parsed_msg_t* msg);
+static void enqueue_message(flex_parsed_msg_t* msg, uint8_t id);
 
 /***************
  * Declarations *
@@ -34,7 +34,7 @@ static addr_filter_func_t filter_func_ = NULL;
  * Helpers *
  **********/
 
-void enqueue_message(flex_parsed_msg_t* msg)
+void enqueue_message(flex_parsed_msg_t* msg, uint8_t id)
 {
 	debug_printf("[To: %d] [@: %d] (fmt: %d) (len: %d)\n", msg->addr, msg->timestamp, msg->format,
 				 msg->length);
@@ -46,7 +46,7 @@ void enqueue_message(flex_parsed_msg_t* msg)
 	if(enqueue_msg_)
 	{
 		bool result =
-			enqueue_msg_(msg->addr, msg->timestamp, msg->format, msg->length, msg->buffer);
+			enqueue_msg_(id, msg->addr, msg->timestamp, msg->format, msg->length, msg->buffer);
 		assert(result == true); // else: failed to enqueue, we need to debug.
 	}
 	else
@@ -113,17 +113,17 @@ void find_all_non_instruction_vectors(flex_frame_t* frame)
 		{
 			case VECTOR_SHORT:
 				decode_tone_msg(frame, &vec, counter + vector_start - 1, &msg);
-				enqueue_message(&msg);
+				enqueue_message(&msg, frame->radio_id);
 				break;
 			case VECTOR_HEX:
 				decode_binary_msg(frame, &vec, counter + vector_start - 1, &msg);
-				enqueue_message(&msg);
+				enqueue_message(&msg, frame->radio_id);
 				break;
 			case VECTOR_NUMERIC_NO:
 			case VECTOR_NUMERIC:
 			case VECTOR_NUMERIC_FORMAT:
 				decode_numeric_msg(frame, &vec, counter + vector_start - 1, &msg);
-				enqueue_message(&msg);
+				enqueue_message(&msg, frame->radio_id);
 #if 0
 				// *getWord(frame, counter + vector_start) = 0;
 				// TODO: do we need to clear the vector like above? If so, dont' forget that
@@ -165,7 +165,7 @@ void find_all_non_instruction_vectors(flex_frame_t* frame)
 
 				// Save message
 				decode_alpha_msg(frame, &hdr, vec.start, vec.length, &msg);
-				enqueue_message(&msg);
+				enqueue_message(&msg, frame->radio_id);
 				break;
 		}
 	}

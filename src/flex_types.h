@@ -93,9 +93,9 @@ typedef enum
 
 typedef bool (*addr_filter_func_t)(uint32_t /*address */);
 typedef uint32_t (*timestamp_func_t)(void);
-typedef uint8_t (*enqueue_func_t)(uint32_t /* address */, uint32_t /*timestamp*/,
-								  flex_supported_format_e /*format*/, uint8_t /*length*/,
-								  uint8_t* /*message*/);
+typedef uint8_t (*enqueue_func_t)(uint8_t /*radio id*/, uint32_t /* address */,
+								  uint32_t /*timestamp*/, flex_supported_format_e /*format*/,
+								  uint8_t /*length*/, uint8_t* /*message*/);
 /*************
  * Structures *
  *************/
@@ -217,10 +217,12 @@ typedef struct
 	flex_fiw_t fiw;
 	flex_biw_t biw;
 	flex_block_t blocks[11]; // 11 blocks per frame!
+	uint8_t radio_id; // for tracking purposes
 } flex_frame_t;
 
 typedef struct
 {
+	uint8_t radio_id;
 	flex_mode_t mode;
 	dfe_t dfe;
 	flex_frame_t frame;

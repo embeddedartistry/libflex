@@ -28,7 +28,7 @@
 //#define DEBUG_REGISTERS
 
 // Uncomment to print raw packet information received by the radio
-//#define DEBUG_PACKETS
+//\#define DEBUG_PACKETS
 
 #define DEBUG
 #ifdef DEBUG
@@ -514,7 +514,7 @@ void radio1_init()
 					 r);
 		radio1_task_handle_ = 0;
 		radio1_timer_.handlerId = 0;
-		// return;
+		return;
 	}
 
 	ax_set_pinfunc_irq(&radio1_config, 0x3); // use as IRQ pin, value provided by AX example
@@ -541,6 +541,8 @@ void radio1_init()
 
 void radio0_configure()
 {
+	radio0_flex_payload.radio_id = 0;
+
 	/// Configure AX Radio
 	radio0_config.clock_source = AX_CLOCK_SOURCE_TCXO;
 	radio0_config.f_xtal = XTAL_FREQUENCY_HZ;
@@ -571,6 +573,8 @@ void radio0_configure()
 
 void radio1_configure()
 {
+	radio0_flex_payload.radio_id = 1;
+
 	/// Configure AX Radio
 	radio1_config.clock_source = AX_CLOCK_SOURCE_TCXO;
 	radio1_config.f_xtal = XTAL_FREQUENCY_HZ;
