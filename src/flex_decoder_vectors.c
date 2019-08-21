@@ -370,7 +370,7 @@ void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_ind
 
 		current_word = *getWord(frame, vec->start + start_offset);
 		start_offset++;
-	} while(start_offset < vec->length);
+	} while(start_offset <= vec->length);
 
 	if(msg->length < MAX_FLEX_MSG_BUF_LEN)
 	{
