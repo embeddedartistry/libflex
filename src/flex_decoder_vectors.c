@@ -24,7 +24,16 @@ static uint8_t getWordValidity(flex_frame_t* frame, uint8_t word);
 
 /***********
  * Helpers *
- ****8*****/
+ **********/
+
+uint8_t getWordValidity(flex_frame_t* frame, uint8_t word)
+{
+	// Check that the word we're using is valid
+	// The second half is an alternative to (1 << (word % 8))
+	return (frame->blocks[word / 8].checksum) & (1 << (word % 8));
+	// TODO: verify
+	// return (frame->blocks[word >> 3].checksum) & (1 << (word & ((1U << 8) - 1)));
+}
 
 /******************
  * Implementations *
@@ -101,7 +110,6 @@ uint32_t longBinaryToCapcode(uint32_t addr1, uint32_t addr2)
 	return (((addr2_complement << 15) + LONG_CAPCODE_CONVERSION + addr1) & 0x7FFFFFFF);
 }
 
-// TODO: handle numeric, numeric short
 flex_vector_t decodeVector(flex_frame_t* frame, uint32_t vector_start, uint32_t address)
 {
 	flex_vector_t vec;
@@ -120,6 +128,8 @@ flex_vector_t decodeVector(flex_frame_t* frame, uint32_t vector_start, uint32_t 
 		vec.address = address;
 		switch(vec.type)
 		{
+			case VECTOR_SHORT:
+				break;
 			case VECTOR_ALPHA:
 			case VECTOR_HEX:
 			case VECTOR_SECURE:
@@ -131,7 +141,14 @@ flex_vector_t decodeVector(flex_frame_t* frame, uint32_t vector_start, uint32_t 
 				debug_printf("MESSAGE location word: %d, length: %d\n", vec.start, vec.length);
 #endif
 				break;
+			case VECTOR_NUMERIC_FORMAT:
+			case VECTOR_NUMERIC_NO:
 			case VECTOR_NUMERIC:
+				// TOD: something with beginning check bits?
+				vword >>= 10;
+				vec.length = (REVERSE_BITS_8((uint8_t)vword) & 7) + 1;
+				vword >>= 7;
+				vec.start = REVERSE_BITS_8((uint8_t)vword) & 0x7F;
 #ifdef DEBUG_DECODING
 				debug_printf("NUMERIC location word: %d, length: %d\n", vec.start, vec.length);
 #endif

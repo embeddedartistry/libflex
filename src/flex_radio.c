@@ -25,10 +25,10 @@
 // Uncomment to print out register settings after initialization + RX Configuration
 // Some register mismatches are expected, such as TX-related registers and DAC (We aren't messing
 // with it)
-#define DEBUG_REGISTERS
+//#define DEBUG_REGISTERS
 
 // Uncomment to print raw packet information received by the radio
-#define DEBUG_PACKETS
+//#define DEBUG_PACKETS
 
 #define DEBUG
 #ifdef DEBUG
@@ -39,7 +39,7 @@
 
 #define XTAL_FREQUENCY_HZ 16369000
 #define RADIO0_FREQUENCY_HZ 929612500
-#define RADIO1_FREQUENCY_HZ 152600000 // 400Mhz is the lowest I can go
+#define RADIO1_FREQUENCY_HZ 152600000
 
 #define MANTISSA_3_5_TO_AX_VAL(value) ((value & 0x1f) << ((value >> 5) & 0x7))
 #define MANTISSA_4_4_TO_AX_VAL(value) (((value >> 4) & 0xf) << (value & 0xf))
@@ -139,13 +139,13 @@ static ax_modulation FSK2_MODULATION = {
 	 * For 4FSK, fd is actually 1600 Hz, which is the deviation used for the two “inner” symbols.
 	 * So, h=2 for 3200 bit/s and h=1 for 6400 bit/s quaternary signaling.
 	 */
-	.parameters = {.fsk = {.modulation_index = 6}},
+	.parameters = {.fsk = {.modulation_index = 3}},
 	.fixed_packet_length = 8,
 	.packet_chunk_size = 0xD, // From AXSEM Example
 	.flex = true,
 };
 
-static const ax_params flex_params = {
+static const ax_params radio0_flex_params = {
 	.perftuning_option = 2, // Apply FLEX perf tunings
 	.fec_sync_dis = 0, // AXSEMI Example has PKTADDRCFG = 0x80 -> MSB First, no FEC_SYNC_DIS
 					   // ONSEMI Example has AX5043_PKTADDRCFG = 0x20; -> FEC_SYNC_DIS is set
@@ -160,71 +160,76 @@ static const ax_params flex_params = {
 	.match0_min = 0,
 	.match0_pattern = FLEX_MATCH0_A_PATTERN,
 	.match0_length = 0x1F, // FROM AXSEM Example
-	.decimation = 0x2A, // 0x14, // From AXSEM Example
-	.rx_data_rate = 0x003CE5, // 0xBB80,  // From AXSEM Example
+	.decimation = 0x0D, // Updated via RadioLab calculation
+	.rx_data_rate = 0x0C4BE, // Updated via RadioLab calculation
 	.max_rf_offset = 0x0772, // 0x4BE, // From AXSEM Example
-	.fskd = 0x00A6, // 0x428, // From AXSEM Example
+	.fskd = 0x0428, // Updated via RadioLab calculation
 	.ampl_filter = 0, // From AXSEM Example
-	.iffreq = 0x00C8, // 0x099A, // From AXSEM Example
-	.rx_pll_boost_time = MANTISSA_3_5_TO_AX_VAL(0x5B), // From AX Example
-	.rx_pll_settle_time = MANTISSA_3_5_TO_AX_VAL(0x3E), // From AX Example
-	.rx_offset_acq_time = 0x9C, // From AX Example
-	.rx_coarse_agc = MANTISSA_3_5_TO_AX_VAL(0x32), // From AX Example
+	.iffreq = 0x04B1, // Updated via RadioLab calculation
+	.rx_pll_boost_time = MANTISSA_3_5_TO_AX_VAL(0x33), // Updated via RadioLab calculation
+	.rx_pll_settle_time = MANTISSA_3_5_TO_AX_VAL(0x14), // Updated via RadioLab calculation
+	.rx_offset_acq_time = 0x00, // Updated via RadioLab calculation
+	.rx_coarse_agc = MANTISSA_3_5_TO_AX_VAL(0x73), // Updated via RadioLab calculation
 	.rx_agc_settling = MANTISSA_3_5_TO_AX_VAL(0x0), // From AX Example
-	.rx_rssi_settling = MANTISSA_3_5_TO_AX_VAL(0x08), // From AX Example
-	.preamble_1_timeout = MANTISSA_3_5_TO_AX_VAL(0), // From AX Example
+	.rx_rssi_settling = MANTISSA_3_5_TO_AX_VAL(0x03), // Updated via RadioLab calculation
+	.preamble_1_timeout = MANTISSA_3_5_TO_AX_VAL(
+		0x0), // Updated via RadioLab calculation - TODO: but another run gave us 0x19...
 	.preamble_2_timeout = MANTISSA_3_5_TO_AX_VAL(0x35), // From AX Example
 	.rssi_abs_thr = 0xC6, // From AX Example
-	.rssi_offset = 0x19, // From AX Example
+	.rssi_offset = 0x0, // TODO: tune this value
 	.rssi_background_avg_time_constant = 0x02, // From AX Example
 	.rssi_background_relative_thresh = 0x20, // From AX Example
 	.pkt_misc_flags =
 		AX_PKT_FLAGS_RSSI_UNITS_BIT_TIME | AX_PKT_FLAGS_AGC_UNITS_BIT_TIME, // AXSEM Example: 0x3
 	.rx_param_sets[0] =
 		{
-			.agc_decay = 9, // From AXSEM Example: AGCGAIN = 0x97, decomposed into attack and decay
-			.agc_attack = 7, // From AXSEM Example: AGCGAIN = 0x97, decomposed into attack and decay
-			.agc_target = 0x76,
-			.time_gain = MANTISSA_4_4_TO_AX_VAL(0xBA), // From AXSEM Example
-			.dr_gain = MANTISSA_4_4_TO_AX_VAL(0xB4), // From AXSEM Example
+			.agc_decay = 0xD, // Updated via RadioLab calculation
+			.agc_attack = 6, // Updated via RadioLab calculation
+			.agc_target = 0x84, // Updated via RadioLab calculation
+			.time_gain = MANTISSA_4_4_TO_AX_VAL(0xCA), // Updated via RadioLab calculation
+			.dr_gain = MANTISSA_4_4_TO_AX_VAL(0xC4), // Updated via RadioLab calculation
 			.filter_idx =
 				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
 			.phase_gain =
 				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
 			.baseband_rg_phase_det = 0xF, // From AXSEM Example
 			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
-			.rffreq_rg_phase_det = 0xA, // From AXSEM Example
-			.rffreq_rg_freq_det = 0xA, // From AXSSEM Example,
+			.rffreq_rg_phase_det = 0x8, // Updated via RadioLab calculation
+			.rffreq_rg_freq_det = 0x8, // Updated via RadioLab calculation
+			/*
 			.amplflags =
 				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
 																  // AMPLITUDEGAIN = 0x46
-			.amplgain = 6, // FROM AXSEM Example, decomposed AMPLITUDEGAIN = 0x46
+			*/
+			.amplgain = 6, // Updated via RadioLab calculation: 0x06
 			.freq_dev = 0,
-			.fsk4_flags = 0, // From AXSEM Example, FOURFSK = 0
-			.fsk4_decay = 0, // From AXSEM Example, FOURFSK = 0
+			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
+			.fsk4_decay = 6, // Updated via RadioLab calculation
 		},
 	.rx_param_sets[1] =
 		{
-			.agc_decay = 9, // From AXSEM Example: AGCGAIN = 0x97, decomposed into attack and decay
-			.agc_attack = 7, // From AXSEM Example: AGCGAIN = 0x97, decomposed into attack and decay
-			.agc_target = 0x76,
-			.time_gain = MANTISSA_4_4_TO_AX_VAL(0xB8), // From AXSEM Example
-			.dr_gain = MANTISSA_4_4_TO_AX_VAL(0xB3), // From AXSEM Example
+			.agc_decay = 0xD, // Updated via RadioLab calculation
+			.agc_attack = 6, // Updated via RadioLab calculation
+			.agc_target = 0x84, // Updated via RadioLab calculation
+			.time_gain = MANTISSA_4_4_TO_AX_VAL(0xC8), // Updated via RadioLab calculation
+			.dr_gain = MANTISSA_4_4_TO_AX_VAL(0xC3), // Updated via RadioLab calculation
 			.filter_idx =
 				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
 			.phase_gain =
 				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
 			.baseband_rg_phase_det = 0xF, // From AXSEM Example
 			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
-			.rffreq_rg_phase_det = 0xA, // From AXSEM Example
-			.rffreq_rg_freq_det = 0xA, // From AXSSEM Example,
+			.rffreq_rg_phase_det = 0x8, // Updated via RadioLab calculation
+			.rffreq_rg_freq_det = 0x8, // Updated via RadioLab calculation
+			/*
 			.amplflags =
 				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
 																  // AMPLITUDEGAIN = 0x46
+			*/
 			.amplgain = 6, // FROM AXSEM Example, decomposed AMPLITUDEGAIN = 0x46
-			.freq_dev = 0x38, // From AXSEM Example, second set of RX params
-			.fsk4_flags = 0, // From AXSEM Example, FOURFSK = 0
-			.fsk4_decay = 0, // From AXSEM Example, FOURFSK = 0
+			.freq_dev = 0x012C, // Updated via RadioLab calculation
+			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
+			.fsk4_decay = 6, // Updated via RadioLab calculation
 		},
 	.rx_param_sets[3] =
 		{
@@ -232,26 +237,144 @@ static const ax_params flex_params = {
 				0xf, // From AXSEM Example: AGCGAIN = 0xFF, decomposed into attack and decay
 			.agc_attack =
 				0xf, // From AXSEM Example: AGCGAIN = 0xFF, decomposed into attack and decay
-			.agc_target = 0x76,
-			.time_gain = MANTISSA_4_4_TO_AX_VAL(0xB7), // From AXSEM Example
-			.dr_gain = MANTISSA_4_4_TO_AX_VAL(0xB2), // From AXSEM Example
+			.agc_target = 0x84, // Updated via RadioLab calculation
+			.time_gain = MANTISSA_4_4_TO_AX_VAL(0xC7), // Updated via RadioLab calculation
+			.dr_gain = MANTISSA_4_4_TO_AX_VAL(0xC2), // Updated via RadioLab calculation
 			.filter_idx =
 				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
 			.phase_gain =
 				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
 			.baseband_rg_phase_det = 0xF, // From AXSEM Example
 			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
-			.rffreq_rg_phase_det = 0xD, // From AXSEM Example
-			.rffreq_rg_freq_det = 0x8D, // From AXSSEM Example,
+			.rffreq_rg_phase_det = 0xC, // Updated via RadioLab calculation
+			.rffreq_rg_freq_det = 0xC, // Updated via RadioLab calculation
+			/*
 			.amplflags =
 				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
 																  // AMPLITUDEGAIN = 0x46
+			*/
 			.amplgain = 6, // FROM AXSEM Example, decomposed AMPLITUDEGAIN = 0x46
-			.freq_dev = 0x38, // From AXSEM Example, second set of RX params
-			.fsk4_flags = 0, // From AXSEM Example, FOURFSK = 0
-			.fsk4_decay = 0, // From AXSEM Example, FOURFSK = 0
+			.freq_dev = 0x012C, // From AXSEM Example, second set of RX params
+			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
+			.fsk4_decay = 6, // Updated via RadioLab calculation
 		},
 };
+
+static const ax_params radio1_flex_params = {
+	.perftuning_option = 2, // Apply FLEX perf tunings
+	.fec_sync_dis = 0, // AXSEMI Example has PKTADDRCFG = 0x80 -> MSB First, no FEC_SYNC_DIS
+					   // ONSEMI Example has AX5043_PKTADDRCFG = 0x20; -> FEC_SYNC_DIS is set
+	.crc_skip_first = 0,
+	.msb_first = 1,
+	.addr_pos = 0,
+	.match1_threshold = 0xA, // From AXSEM Example, ONSemi example had 6
+	.match1_min = 2,
+	.match1_pattern = FLEX_MATCH1_PATTERN,
+	.match1_length = 0x8A, // From AXSem Example
+	.match0_threshold = 0x1F, // From AXSEM Example, ONSemi example had 0x0F
+	.match0_min = 0,
+	.match0_pattern = FLEX_MATCH0_A_PATTERN,
+	.match0_length = 0x1F, // FROM AXSEM Example
+	.decimation = 0x0D, // Updated via RadioLab calculation
+	.rx_data_rate = 0x0C4BE, // Updated via RadioLab calculation
+	.max_rf_offset = 0x0139, // Updated via Radiolab Calculation
+	.fskd = 0x0428, // Updated via RadioLab calculation
+	.ampl_filter = 0, // From AXSEM Example
+	.iffreq = 0x04B1, // Updated via RadioLab calculation
+	.rx_pll_boost_time = MANTISSA_3_5_TO_AX_VAL(0x33), // Updated via RadioLab calculation
+	.rx_pll_settle_time = MANTISSA_3_5_TO_AX_VAL(0x14), // Updated via RadioLab calculation
+	.rx_offset_acq_time = 0x00, // Updated via RadioLab calculation
+	.rx_coarse_agc = MANTISSA_3_5_TO_AX_VAL(0x73), // Updated via RadioLab calculation
+	.rx_agc_settling = MANTISSA_3_5_TO_AX_VAL(0x0), // From AX Example
+	.rx_rssi_settling = MANTISSA_3_5_TO_AX_VAL(0x03), // Updated via RadioLab calculation
+	.preamble_1_timeout = MANTISSA_3_5_TO_AX_VAL(
+		0x0), // Updated via RadioLab calculation - TODO: but another run gave us 0x19...
+	.preamble_2_timeout = MANTISSA_3_5_TO_AX_VAL(0x35), // From AX Example
+	.rssi_abs_thr = 0xC6, // From AX Example
+	.rssi_offset = 0x0, // TODO: tune this value
+	.rssi_background_avg_time_constant = 0x02, // From AX Example
+	.rssi_background_relative_thresh = 0x20, // From AX Example
+	.pkt_misc_flags =
+		AX_PKT_FLAGS_RSSI_UNITS_BIT_TIME | AX_PKT_FLAGS_AGC_UNITS_BIT_TIME, // AXSEM Example: 0x3
+	.rx_param_sets[0] =
+		{
+			.agc_decay = 0xD, // Updated via RadioLab calculation
+			.agc_attack = 6, // Updated via RadioLab calculation
+			.agc_target = 0x84, // Updated via RadioLab calculation
+			.time_gain = MANTISSA_4_4_TO_AX_VAL(0xCA), // Updated via RadioLab calculation
+			.dr_gain = MANTISSA_4_4_TO_AX_VAL(0xC4), // Updated via RadioLab calculation
+			.filter_idx =
+				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
+			.phase_gain =
+				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
+			.baseband_rg_phase_det = 0xF, // From AXSEM Example
+			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
+			.rffreq_rg_phase_det = 0x8, // Updated via RadioLab calculation
+			.rffreq_rg_freq_det = 0x8, // Updated via RadioLab calculation
+			/*
+			.amplflags =
+				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
+																  // AMPLITUDEGAIN = 0x46
+			*/
+			.amplgain = 6, // Updated via RadioLab calculation: 0x06
+			.freq_dev = 0,
+			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
+			.fsk4_decay = 6, // Updated via RadioLab calculation
+		},
+	.rx_param_sets[1] =
+		{
+			.agc_decay = 0xD, // Updated via RadioLab calculation
+			.agc_attack = 6, // Updated via RadioLab calculation
+			.agc_target = 0x84, // Updated via RadioLab calculation
+			.time_gain = MANTISSA_4_4_TO_AX_VAL(0xC8), // Updated via RadioLab calculation
+			.dr_gain = MANTISSA_4_4_TO_AX_VAL(0xC3), // Updated via RadioLab calculation
+			.filter_idx =
+				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
+			.phase_gain =
+				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
+			.baseband_rg_phase_det = 0xF, // From AXSEM Example
+			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
+			.rffreq_rg_phase_det = 0x8, // Updated via RadioLab calculation
+			.rffreq_rg_freq_det = 0x8, // Updated via RadioLab calculation
+			/*
+			.amplflags =
+				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
+																  // AMPLITUDEGAIN = 0x46
+			*/
+			.amplgain = 6, // FROM AXSEM Example, decomposed AMPLITUDEGAIN = 0x46
+			.freq_dev = 0x012C, // Updated via RadioLab calculation
+			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
+			.fsk4_decay = 6, // Updated via RadioLab calculation
+		},
+	.rx_param_sets[3] =
+		{
+			.agc_decay =
+				0xf, // From AXSEM Example: AGCGAIN = 0xFF, decomposed into attack and decay
+			.agc_attack =
+				0xf, // From AXSEM Example: AGCGAIN = 0xFF, decomposed into attack and decay
+			.agc_target = 0x84, // Updated via RadioLab calculation
+			.time_gain = MANTISSA_4_4_TO_AX_VAL(0xC7), // Updated via RadioLab calculation
+			.dr_gain = MANTISSA_4_4_TO_AX_VAL(0xC2), // Updated via RadioLab calculation
+			.filter_idx =
+				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
+			.phase_gain =
+				3, // From AXSEM Example: PHASEGAIN = 0xC3, decomposed into filter idx and gain
+			.baseband_rg_phase_det = 0xF, // From AXSEM Example
+			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
+			.rffreq_rg_phase_det = 0xC, // Updated via RadioLab calculation
+			.rffreq_rg_freq_det = 0xC, // Updated via RadioLab calculation
+			/*
+			.amplflags =
+				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
+																  // AMPLITUDEGAIN = 0x46
+			*/
+			.amplgain = 6, // FROM AXSEM Example, decomposed AMPLITUDEGAIN = 0x46
+			.freq_dev = 0x012C, // From AXSEM Example, second set of RX params
+			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
+			.fsk4_decay = 6, // Updated via RadioLab calculation
+		},
+};
+
 
 /**********
  * Helpers *
@@ -355,12 +478,12 @@ void radio0_init()
 	}
 
 	ax_set_pinfunc_irq(&radio0_config, 0x3); // use as IRQ pin, value provided by AX example
-	ax_custom_params(&radio0_config, &FSK2_MODULATION, &flex_params);
+	ax_custom_params(&radio0_config, &FSK2_MODULATION, &radio0_flex_params);
 	ax_fifo_clear(&radio0_config);
 	ax_rx_on(&radio0_config, &FSK2_MODULATION);
 	ax_hw_write_register_16(&radio0_config, AX_REG_IRQMASK, AX_IRQMFIFONOTEMPTY);
 	ax_hw_write_register_24(&radio0_config, AX_REG_FSKDEV,
-							0x000445); // 0x068E); // TODO: Add to radio1
+							0x1338); // Updated from RadioLab calculation
 
 	// We configure GPIO after we configure AX radio RX to avoid interrupting initialization with
 	// rx_packet() calls NVIC_SetPriority(GPIO_IRQn, NVIC_configMAX_SYSCALL_INTERRUPT_PRIORITY);
@@ -371,6 +494,11 @@ void radio0_init()
 	NVIC_EnableIRQ(GPIO_IRQn);
 
 	debug_printf("UHF Radio Initialized\n");
+
+#ifdef DEBUG_REGISTERS
+	debug_printf("UHF Radio Registers:\n");
+	ax_check_radio0_registers_after_rx_on(&radio0_config);
+#endif
 }
 
 void radio1_init()
@@ -387,11 +515,11 @@ void radio1_init()
 					 r);
 		radio1_task_handle_ = 0;
 		radio1_timer_.handlerId = 0;
-		return;
+		//return;
 	}
 
 	ax_set_pinfunc_irq(&radio1_config, 0x3); // use as IRQ pin, value provided by AX example
-	ax_custom_params(&radio1_config, &FSK2_MODULATION, &flex_params);
+	ax_custom_params(&radio1_config, &FSK2_MODULATION, &radio1_flex_params);
 	ax_fifo_clear(&radio1_config);
 	ax_hw_write_register_16(&radio1_config, AX_REG_IRQMASK, AX_IRQMFIFONOTEMPTY);
 	ax_rx_on(&radio1_config, &FSK2_MODULATION);
@@ -405,6 +533,11 @@ void radio1_init()
 	NVIC_EnableIRQ(GPIO_IRQn);
 
 	debug_printf("VHF Radio Initialized\n");
+
+#ifdef DEBUG_REGISTERS
+	debug_printf("VHF Radio Registers:\n");
+	ax_check_radio1_registers_after_rx_on(&radio1_config);
+#endif
 }
 
 void radio0_configure()
@@ -418,13 +551,12 @@ void radio0_configure()
 	radio0_config.synthesiser.A.rfdiv = AX_RFDIV_0;
 	radio0_config.synthesiser.B.rfdiv = AX_RFDIV_0;
 	radio0_config.synthesiser.vco_type = AX_VCO_INTERNAL;
-	// TODO: is this right for loop?
 	radio0_config.synthesiser.params.loop = AX_PLLLOOP_INTERNAL_FILTER_BW_500_KHZ |
 											AX_PLLLOOP_FILTER_ENABLE_EXTERNAL |
 											AX_PLLLOOP_FILTER_DIRECT; // From AXSEMI Example
 	radio0_config.synthesiser.params.charge_pump_current = 8;
 	radio0_config.synthesiser.params.pll_vco_current =
-		AX_PLLVCOI_ENABLE_MANUAL | 0x16; // AXSEMI Sets x97
+		AX_PLLVCOI_ENABLE_MANUAL | 0x16; // Updated via RadioLab Calculation
 	radio0_config.synthesiser.params.f34 = 0xA;
 
 	radio0_config.spi_transfer = radio0_spi_transfer;
@@ -448,11 +580,11 @@ void radio1_configure()
 	radio1_config.synthesiser.B.frequency = RADIO1_FREQUENCY_HZ;
 	radio1_config.synthesiser.A.rfdiv = AX_RFDIV_0;
 	radio1_config.synthesiser.B.rfdiv = AX_RFDIV_0;
-	radio1_config.synthesiser.vco_type = AX_VCO_INTERNAL_EXTERNAL_INDUCTOR;
+	radio0_config.synthesiser.vco_type = AX_VCO_INTERNAL_EXTERNAL_INDUCTOR;
 	radio1_config.synthesiser.params.loop =
-		AX_PLLLOOP_INTERNAL_FILTER_BW_500_KHZ |
-		AX_PLLLOOP_FILTER_ENABLE_EXTERNAL; // From AXSEMI Example
-	radio1_config.synthesiser.params.charge_pump_current = 0xA; // AXSEMI Example sets this
+		AX_PLLLOOP_INTERNAL_FILTER_BW_200_KHZ |
+		AX_PLLLOOP_FILTER_ENABLE_EXTERNAL; // From RadioLab calculation
+	radio1_config.synthesiser.params.charge_pump_current = 0x10; // From RadioLab calculation
 	radio1_config.synthesiser.params.pll_vco_current =
 		AX_PLLVCOI_ENABLE_MANUAL | 0x17; // AXSEMI Sets x97
 	radio1_config.synthesiser.params.f34 = 0xA;
@@ -900,9 +1032,6 @@ void flex_radio_init(flex_radio_t radio)
 	{
 		case RADIO_929MHZ:
 			radio0_init();
-#ifdef DEBUG_REGISTERS
-			ax_check_registers_after_rx_on(&radio0_config);
-#endif
 			break;
 		case RADIO_152_6_MHZ:
 			radio1_init();

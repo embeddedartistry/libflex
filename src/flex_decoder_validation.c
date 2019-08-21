@@ -17,15 +17,6 @@
 // Debug BCH validation, checksum validation, error correction
 //#define DEBUG_VALIDATION_CHECKS
 
-uint8_t getWordValidity(flex_frame_t* frame, uint8_t word)
-{
-	// Check that the word we're using is valid
-	// The second half is an alternative to (1 << (word % 8))
-	return (frame->blocks[word / 8].checksum) & (1 << (word % 8));
-	// TODO: verify
-	// return (frame->blocks[word >> 3].checksum) & (1 << (word & ((1U << 8) - 1)));
-}
-
 /******************
  * Implementations *
  ******************/
