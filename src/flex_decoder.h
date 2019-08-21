@@ -76,6 +76,8 @@ bool isAddressLong(uint32_t address_decoded);
 flex_alpha_msg_header_t decode_alpha_header(uint32_t first_word, uint32_t second_word);
 void decode_alpha_msg(flex_frame_t* frame, flex_alpha_msg_header_t* hdr, uint8_t start,
 					  uint8_t length, flex_parsed_msg_t* msg);
+void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_index,
+						flex_parsed_msg_t* msg);
 
 /**
  * BIW Procssing

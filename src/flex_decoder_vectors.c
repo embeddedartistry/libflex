@@ -278,6 +278,106 @@ Message content: C (0x43) D (0x44) E (0x45) F (0x46) G (0x47) H (0x48) [Invalid 
 	}
 }
 
+void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_index,
+						flex_parsed_msg_t* msg)
+{
+	static unsigned const char flex_numeric_decode[17] = "0123456789 U -][";
+	uint32_t current_word = 0;
+	unsigned count = 4;
+	unsigned start_offset = 0;
+	unsigned bits_in_curr_word = 21;
+	char digit;
+
+	assert(frame && vec && msg);
+
+	msg->length = 0;
+	msg->format = FLEX_FORMAT_NUMERIC;
+
+	if(isAddressLong(vec->address))
+	{
+		// Get first dataword from second vector word
+		current_word = *getWord(frame, vec_index + 1);
+		debug_printf("Raw first word (long address mode): 0x%x\n", current_word);
+	}
+	else
+	{
+		current_word = *getWord(frame, vec->start);
+		debug_printf("Raw first word: 0x%x\n", current_word);
+		start_offset++;
+	}
+
+	if(vec->type == VECTOR_NUMERIC_NO)
+	{
+		// TODO: check for special format bit?
+		current_word <<= 10; // Skip 10 header bits for numbered numeric pages
+		bits_in_curr_word -= 10;
+	}
+	else
+	{
+		current_word <<= 2; // shift off the two highest bits - check bits
+		bits_in_curr_word -= 2;
+	}
+
+	// handle first word
+	for(int bit_in_word = 0; bit_in_word < bits_in_curr_word; bit_in_word++)
+	{
+		// Shift LSB from data word into digit
+		digit = (digit >> 1) & 0x0F;
+		if(current_word & 0x80000000)
+		{
+			digit ^= 0x08;
+		}
+		current_word <<= 1;
+		if(--count == 0)
+		{
+			count = 4;
+			msg->buffer[msg->length] = flex_numeric_decode[digit];
+			msg->length++;
+		}
+	}
+
+	// Get the second word if we are long...
+	if(isAddressLong)
+	{
+		current_word = *getWord(frame, vec->start);
+	}
+	else
+	{
+		current_word = *getWord(frame, vec->start + start_offset);
+	}
+
+	start_offset++;
+	bits_in_curr_word = 21; // Reset for remaining words
+
+	do
+	{
+		for(int bit_in_word = 0; bit_in_word < bits_in_curr_word; bit_in_word++)
+		{
+			// Shift LSB from data word into digit
+			digit = (digit >> 1) & 0x0F;
+			if(current_word & 0x80000000)
+			{
+				digit ^= 0x08;
+			}
+			current_word <<= 1;
+			if(--count == 0)
+			{
+				count = 4;
+				msg->buffer[msg->length] = flex_numeric_decode[digit];
+				msg->length++;
+			}
+		}
+
+		current_word = *getWord(frame, vec->start + start_offset);
+		start_offset++;
+	} while(start_offset < vec->length);
+
+	if(msg->length < MAX_FLEX_MSG_BUF_LEN)
+	{
+		msg->buffer[msg->length] = 0; // NULL terminate, at least for printing.
+	}
+};
+
 void find_all_instruction_vectors(flex_frame_t* frame)
 {
 #if 0

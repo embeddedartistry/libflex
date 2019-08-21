@@ -375,7 +375,6 @@ static const ax_params radio1_flex_params = {
 		},
 };
 
-
 /**********
  * Helpers *
  **********/
@@ -515,7 +514,7 @@ void radio1_init()
 					 r);
 		radio1_task_handle_ = 0;
 		radio1_timer_.handlerId = 0;
-		//return;
+		// return;
 	}
 
 	ax_set_pinfunc_irq(&radio1_config, 0x3); // use as IRQ pin, value provided by AX example

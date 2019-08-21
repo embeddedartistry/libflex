@@ -38,7 +38,7 @@ void enqueue_message(flex_parsed_msg_t* msg)
 {
 	debug_printf("[To: %d] [@: %d] (fmt: %d) (len: %d)\n", msg->addr, msg->timestamp, msg->format,
 				 msg->length);
-	if(msg->format == FLEX_FORMAT_ALPHANUMERIC)
+	if(msg->format == FLEX_FORMAT_ALPHANUMERIC || msg->format == FLEX_FORMAT_NUMERIC)
 	{
 		debug_printf("Message: %s\n", msg->buffer);
 	}
@@ -115,6 +115,8 @@ void find_all_non_instruction_vectors(flex_frame_t* frame)
 				break;
 			case VECTOR_NUMERIC:
 			case VECTOR_NUMERIC_FORMAT:
+				decode_numeric_msg(frame, &vec, counter + vector_start - 1, &msg);
+				enqueue_message(&msg);
 #if 0
 				// *getWord(frame, counter + vector_start) = 0;
 				// TODO: do we need to clear the vector like above? If so, dont' forget that
@@ -139,9 +141,8 @@ void find_all_non_instruction_vectors(flex_frame_t* frame)
 #endif
 				break;
 			case VECTOR_ALPHA:
-				// *getWord(frame, counter + vector_start) = 0;
-				// TODO: do we need to clear the vector like above? If so, dont' forget that
-				// we ++'d counter above, so you need to -1 in long addr mode
+				validateWord(getWord(frame, vec.start), TASK_REPAIR_2);
+
 				if(isAddressLong(vec.address))
 				{
 					// counter has already been adjusted, no need to +1 because of long address
@@ -156,11 +157,9 @@ void find_all_non_instruction_vectors(flex_frame_t* frame)
 				}
 
 				// Save message
-				validateWord(getWord(frame, vec.start), TASK_REPAIR_2);
 				decode_alpha_msg(frame, &hdr, vec.start, vec.length, &msg);
 				enqueue_message(&msg);
 				break;
-				// TODO: others!!!!
 		}
 	}
 }
