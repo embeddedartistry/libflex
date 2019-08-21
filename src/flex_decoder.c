@@ -116,6 +116,8 @@ void find_all_non_instruction_vectors(flex_frame_t* frame)
 				enqueue_message(&msg);
 				break;
 			case VECTOR_HEX:
+				decode_binary_msg(frame, &vec, counter + vector_start - 1, &msg);
+				enqueue_message(&msg);
 				break;
 			case VECTOR_NUMERIC_NO:
 			case VECTOR_NUMERIC:

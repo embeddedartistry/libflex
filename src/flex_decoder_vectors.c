@@ -452,6 +452,108 @@ void decode_tone_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_index,
 	}
 }
 
+void decode_binary_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_index,
+					   flex_parsed_msg_t* msg)
+{
+	bool continued = false;
+	uint32_t current_word;
+	uint32_t message_num;
+	uint8_t fragment;
+	bool retrieval = false;
+	bool maildrop = false;
+	uint8_t msg_type = 0;
+	unsigned start_offset = 0;
+	unsigned skip_bits = 0;
+	unsigned bits_per_symbol = 1;
+	unsigned signature;
+	unsigned count = 8;
+	unsigned char byte;
+
+	assert(frame && vec && msg);
+
+	if(isAddressLong(vec->address))
+	{
+		current_word = *getWord(frame, vec_index + 1);
+	}
+	else
+	{
+		current_word = *getWord(frame, vec->start);
+		start_offset++;
+	}
+
+	msg->length = 0;
+	msg->format = FLEX_FORMAT_BINARY;
+
+	// TODO: something with check fragment?
+	continued = (current_word >> 19) & 1;
+	fragment = REVERSE_BITS_8((current_word >> 11)) & 0x3;
+	message_num = REVERSE_BITS_8((current_word >> 9)) & 0x3F;
+
+	debug_printf("Hex message, num: %d, fragment: 0x%x, continued: %d\n", message_num, fragment,
+				 continued);
+
+	// Get the second word
+	if(isAddressLong(vec->address))
+	{
+		current_word = *getWord(frame, vec->start);
+	}
+	else
+	{
+		current_word = *getWord(frame, vec->start + start_offset);
+	}
+
+	start_offset++;
+
+	if(fragment == 0x3)
+	{
+		// First message, we have some extra processing
+		skip_bits = 4;
+		retrieval = current_word & 0x80000000;
+		maildrop = current_word & 0x40000000;
+		msg_type = REVERSE_BITS_8((current_word >> 22)) & 0x3;
+		bits_per_symbol = REVERSE_BITS_8((current_word >> 20)) & 0xF;
+		signature = REVERSE_BITS_8((current_word >> 11));
+
+		if(bits_per_symbol != 1)
+		{
+			debug_printf("WARNING: Bits-per-symbol is not being addressed for HEX. Raw bits are "
+						 "sent in 8-bit chunks\n");
+		}
+
+		if(msg_type != 0)
+		{
+			debug_printf("WARNING: hex message type %d not being handled\n", msg_type);
+		}
+
+		// Message starts in next word
+		current_word = *getWord(frame, vec->start + start_offset);
+		start_offset++;
+	}
+
+	do
+	{
+		for(unsigned bit_in_word = 0; bit_in_word < 21; bit_in_word++)
+		{
+			// Shift LSB from data word into digit
+			byte = (byte >> 1) & 0x0F;
+			if(current_word & 0x80000000)
+			{
+				byte ^= 0x80;
+			}
+			current_word <<= 1;
+			if(--count == 0)
+			{
+				count = 8;
+				msg->buffer[msg->length] = byte;
+				msg->length++;
+			}
+		}
+
+		current_word = *getWord(frame, vec->start + start_offset);
+		start_offset++;
+	} while(start_offset <= vec->length);
+}
+
 void find_all_instruction_vectors(flex_frame_t* frame)
 {
 #if 0

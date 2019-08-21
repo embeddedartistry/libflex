@@ -80,6 +80,8 @@ void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_ind
 						flex_parsed_msg_t* msg);
 void decode_tone_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_index,
 					 flex_parsed_msg_t* msg);
+void decode_binary_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_index,
+					   flex_parsed_msg_t* msg);
 
 /**
  * BIW Procssing
