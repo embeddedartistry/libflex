@@ -53,12 +53,8 @@ bool isAddressLong(uint32_t address_decoded)
 
 uint32_t decodeAddress(flex_frame_t* frame, uint8_t addr_pos)
 {
-	// Make sure we try to repair the address words before using them
-	// TODO: addr_pos never seems to match checksum, no matter what. And repairing it
-	// does get us something good... but wrong. 1 but correction doesn't work, but we are
-	// definitely 1 bit off in our current test message.
-	// validateNonBCHWord(getWord(frame, addr_pos), TASK_REPAIR_1 | TASK_REPAIR_2);
-	// validateNonBCHWord(getWord(frame, addr_pos+1), TASK_REPAIR_1 | TASK_REPAIR_2);
+	validateWord(getWord(frame, addr_pos), TASK_REPAIR_1 | TASK_REPAIR_2);
+	validateWord(getWord(frame, addr_pos + 1), TASK_REPAIR_1 | TASK_REPAIR_2);
 
 	bool long_address = checkForLongAddress(frame, addr_pos);
 	uint32_t address = reverse_bits_32(*getWord(frame, addr_pos));
@@ -77,7 +73,7 @@ uint32_t decodeAddress(flex_frame_t* frame, uint8_t addr_pos)
 #endif
 		address = longBinaryToCapcode(address, address2);
 #ifdef DEBUG_ADDRESS
-		debug_printf("Decoded long address: %d\n", address);
+		debug_printf("Decoded long address: 0x%x\n", address);
 #endif
 	}
 	else
@@ -100,8 +96,9 @@ uint32_t shortBinaryToCapcode(uint32_t address)
 
 uint32_t longBinaryToCapcode(uint32_t addr1, uint32_t addr2)
 {
-	uint16_t addr2_complement = (uint16_t)~addr2;
-	return ((addr2_complement * SHORT_CAPCODE_CONVERSION) + LONG_CAPCODE_CONVERSION + addr1);
+	uint32_t addr2_complement = (uint32_t)~addr2;
+	// We have to truncate because we have bit 0x80000000 set, but it shouldn't be...
+	return (((addr2_complement << 15) + LONG_CAPCODE_CONVERSION + addr1) & 0x7FFFFFFF);
 }
 
 // TODO: handle numeric, numeric short

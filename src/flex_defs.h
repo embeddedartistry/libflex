@@ -11,9 +11,9 @@
 #define FLEX_SYNC_C 0xed84
 #define FLEX_SYNC_CREV 0x21b7 // 127b?
 
-#define BYTES_TO_ADVANCE_PER_BLOCK_1600BPS 32
-#define BYTES_TO_ADVANCE_PER_BLOCK_3200BPS 64
-#define BYTES_TO_ADVANCE_PER_BLOCK_6400BPS 128
+#define BYTES_TO_ADVANCE_PER_BLOCK_1600BPS 32 // each block = 8 words * 32 bits
+#define BYTES_TO_ADVANCE_PER_BLOCK_3200BPS 64 // each block = 16 words * 32 bits
+#define BYTES_TO_ADVANCE_PER_BLOCK_6400BPS 128 // each block = 32 words * 32 bits
 
 #define FLEX_MATCH1_PATTERN 0x5555
 #define FLEX_MATCH0_A_PATTERN (0xAAAA0000 | FLEX_SYNC_A2REV)
@@ -36,7 +36,7 @@
 #define FLEX_LONG_ADDRESS_CAPCODE_MAX 999999999
 
 #define SHORT_CAPCODE_CONVERSION 32768
-#define LONG_CAPCODE_CONVERSION 2067456
+#define LONG_CAPCODE_CONVERSION 2068480 // Patent says: 2067456, but that math doesn't work
 
 // 1600 bps Bytes: 2 bytes for C-bar, Flex data is: 11 blocks * 8x32 bit words (256 bits = 32 bytes)
 #define RX_LENGTH_1600BPS 354

@@ -11,6 +11,7 @@
 #define SWAP_ENDIAN_32(x) \
 	(((x >> 24) & 0xff) | ((x << 8) & 0xff0000) | ((x >> 8) & 0xff00) | ((x << 24) & 0xff000000))
 
+uint32_t reverse_bits_32(uint32_t input);
 uint32_t* getWord(flex_frame_t* frame, unsigned word);
 
 /**

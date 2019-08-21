@@ -66,15 +66,6 @@ uint32_t* getWord(flex_frame_t* frame, unsigned word)
 	return &(frame->blocks[word / 8].word[word % 8]);
 }
 
-uint8_t getWordValidity(flex_frame_t* frame, uint8_t word)
-{
-	// Check that the word we're using is valid
-	// The second half is an alternative to (1 << (word % 8))
-	return (frame->blocks[word / 8].checksum) & (1 << (word % 8));
-	// TODO: verify
-	// return (frame->blocks[word >> 3].checksum) & (1 << (word & ((1U << 8) - 1)));
-}
-
 // TODO: handle numeric, numeric short
 void find_all_non_instruction_vectors(flex_frame_t* frame)
 {

@@ -17,6 +17,15 @@
 // Debug BCH validation, checksum validation, error correction
 //#define DEBUG_VALIDATION_CHECKS
 
+uint8_t getWordValidity(flex_frame_t* frame, uint8_t word)
+{
+	// Check that the word we're using is valid
+	// The second half is an alternative to (1 << (word % 8))
+	return (frame->blocks[word / 8].checksum) & (1 << (word % 8));
+	// TODO: verify
+	// return (frame->blocks[word >> 3].checksum) & (1 << (word & ((1U << 8) - 1)));
+}
+
 /******************
  * Implementations *
  ******************/
@@ -145,31 +154,6 @@ void validate_blocks(flex_frame_t* frame)
 	}
 }
 
-flex_val_result_t validateNonBCHWord(uint32_t* word, flex_val_task_t task)
-{
-	flex_val_result_t result = VALIDATE_PASS;
-	uint32_t value = *word;
-
-	if(*word == 0xAAAAAAAA)
-	{
-		// We can't actually repair Idle words :)
-#ifdef DEBUG_VALIDATION_CHECKS
-		debug_printf("Idle word detected: aborting validation\n");
-#endif
-		return VALIDATE_PASS;
-	}
-
-	if(!validateMotorolaChecksum(value))
-	{
-#ifdef DEBUG_VALIDATION_CHECKS
-		debug_printf("Motorola checksum Invalid for word 0x%x, attempting repair\n", value);
-#endif
-		result = attempt_repair_nonBCH(word, task);
-	}
-
-	return result;
-}
-
 flex_val_result_t attempt_repair(uint32_t* word, flex_val_task_t task)
 {
 	flex_val_result_t result = VALIDATE_FAIL;
@@ -263,56 +247,4 @@ uint32_t recreate_crc(uint32_t input)
 	}
 
 	return local_codeword;
-}
-
-flex_val_result_t attempt_repair_nonBCH(uint32_t* word, flex_val_task_t task)
-{
-	flex_val_result_t result = VALIDATE_FAIL;
-	uint8_t counter;
-	uint8_t counter2;
-	uint32_t value = *word;
-
-	/**
-	 * We're differing here from the BCH-based approach because we want to assume
-	 * first that the checksum is correct... we can start modifying the checksum first,
-	 * but then we tend to make things "repaired" but wrong by changing the checksum and
-	 * not the data...
-	 */
-
-	if(task & TASK_REPAIR_1)
-	{
-		for(counter = 32; counter > 0; counter--)
-		{
-			if(validateMotorolaChecksum(value ^ (1 << (counter - 1))))
-			{
-				value = (value ^ (1 << (counter - 1)));
-				*word = value;
-#ifdef DEBUG_VALIDATION_CHECKS
-				debug_printf("Repaired value with 1 bit error, now: 0x%x\n", value);
-#endif
-				return VALIDATE_REPAIRED_1;
-			}
-		}
-	}
-
-	if(task & TASK_REPAIR_2)
-	{
-		for(counter2 = 32; counter2 > 0; counter2--)
-		{
-			for(counter = counter2 - 1; counter > 0; counter--)
-			{
-				if(validateMotorolaChecksum((value ^ (1 << (counter - 1))) ^ (1 << (counter2 - 1))))
-				{
-					value = (value ^ (1 << (counter - 1))) ^ (1 << (counter2 - 1));
-					*word = value;
-#ifdef DEBUG_VALIDATION_CHECKS
-					debug_printf("Repaired value with 2 bit error, now: 0x%x\n", value);
-#endif
-					return VALIDATE_REPAIRED_2;
-				}
-			}
-		}
-	}
-
-	return result;
 }
