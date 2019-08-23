@@ -16,6 +16,7 @@ test_files = [
 	'data/fsk2_1600.c',
 	'data/fsk2_3200.c',
 	'data/fsk_sync.c',
+	'data/fsk4_demod.c'
 ]
 
 libcmocka = meson.get_compiler('c', native: true).find_library('cmocka', required: false, disabler: true)
