@@ -19,25 +19,10 @@ subdir('build/compiler')
 native_compiler = meson.get_compiler('c', native: true)
 host_compiler = meson.get_compiler('c')
 
-libc_native_compile_args = []
-libc_host_compile_args = []
-
 add_project_arguments(native_compiler_warnings, language: 'c', native: true)
 add_project_arguments(target_compiler_warnings, language: 'c', native: false)
 add_project_arguments(native_cpp_compiler_warnings, language: 'cpp', native: true)
 add_project_arguments(target_cpp_compiler_warnings, language: 'cpp', native: false)
-
-if native_compiler.has_argument('-Wno-reserved-id-macro')
-	# We are the standard library, don't complain about __ prefixes
-	libc_native_compile_args += '-Wno-reserved-id-macro'
-endif
-
-if host_compiler.has_argument('-Wno-reserved-id-macro')
-	# We are the standard library, don't complain about __ prefixes
-	libc_host_compile_args += '-Wno-reserved-id-macro'
-endif
-
-subdir('build/ea-stdlib')
 
 #########################
 # Process Build Options #
