@@ -28,13 +28,9 @@ static int testTeardown(void** state)
 	return 0;
 }
 
-static void fsk4_1600_focused_preamble_demod_test(void** state)
-{
-}
+static void fsk4_1600_focused_preamble_demod_test(void** state) {}
 
-static void fsk4_1600_full_preamble_demod_test(void** state)
-{
-}
+static void fsk4_1600_full_preamble_demod_test(void** state) {}
 
 #pragma mark - Public Functions -
 
