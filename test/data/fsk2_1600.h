@@ -23,4 +23,6 @@ extern const uint8_t fsk2_1600_short_numeric_long_addr[FLEX_WORKING_PAYLOAD_SIZE
 // Tone to A000455555
 extern const uint8_t fsk_1600_tone_short_addr[FLEX_WORKING_PAYLOAD_SIZE];
 
+extern const uint8_t fsk2_1600_alpha_andrews_equipment_short_addr[FLEX_WORKING_PAYLOAD_SIZE];
+
 #endif
