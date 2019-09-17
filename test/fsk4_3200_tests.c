@@ -16,11 +16,6 @@ static int testSetup(void** state)
 {
 	(void)state;
 
-	memset(&payload, 0, sizeof(flex_payload_t));
-	memset(working_raw_payload, 0, 164);
-
-	payload.mode = FLEX_MODE_4FSK_6400BPS;
-
 	return 0;
 }
 
