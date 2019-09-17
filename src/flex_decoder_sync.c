@@ -9,7 +9,7 @@
 
 #define DEBUG
 #ifdef DEBUG
-#define debug_printf am_util_debug_printf
+#define debug_printf am_util_stdio_printf
 #else
 #define debug_printf(...)
 #endif
@@ -36,7 +36,7 @@ flex_state_t check_sync_a1(flex_payload_t* flex_payload, uint16_t value)
 
 	for(mode = FLEX_MODE_2FSK_1600BPS; mode < FLEX_MODE_MAX; mode++)
 	{
-		if((uint16_t)value_swapped == sync_a1_inverse[mode])
+		if(count_set_bits(value_swapped ^ sync_a1_inverse[mode]) < 4)
 		{
 			break;
 		}

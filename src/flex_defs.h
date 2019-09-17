@@ -17,8 +17,7 @@
 
 #define FLEX_MATCH1_PATTERN 0x5555
 #define FLEX_MATCH0_A_PATTERN (0xAAAA0000 | FLEX_SYNC_A2REV)
-#define FLEX_MATCH0_C_PATTERN ((0xA << 28) | (FLEX_SYNC_CREV << 12) | 0x0AAA)
-#define FLEX_MATCH0_C_3200BPS_PATTERN ((0xAAAA << 16) | (FLEX_SYNC_CREV))
+#define FLEX_MATCH0_C_PATTERN (0xAAAA0000 | FLEX_SYNC_CREV)
 
 // Binary values
 #define FLEX_SHORT_ADDRESS_MIN 0x8001 // first valid address for short address mode
@@ -43,12 +42,7 @@
 // 3200 bps Bytes: 1 byte for leftover sync B + 2 bytes for C-bar, Flex data is: 11 blocks * 16x32
 // bit words (512 bits = 64 bytes)
 #define RX_LENGTH_3200BPS 707
-// 3200 bps Bytes: No C-bar, Flex data is: 11 blocks * 16x32 bit words (512 bits = 64 bytes)
-#define RX_LENGTH_4FSK_3200BPS 704
 // 6400 bps Bytes: No C-bar, Flex data is: 11 blocks * 32x32 bit words (1024 bits = 128 bytes)
 #define RX_LENGTH_6400BPS 1408
-
-#define FSK4_SYNC_BYTES_3200BPS (2 * 12 * 2) // Pulled from AXSem Example
-#define FSK4_SYNC_BYTES_6400BPS ((2 * 32 - 6) * 2) // Pulled from AXSem Example
 
 #endif // FLEX_DEFS_H_

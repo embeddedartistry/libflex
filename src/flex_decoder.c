@@ -2,6 +2,8 @@
 #include "am_util.h"
 #include "flex_defs.h"
 #include <assert.h>
+#include <stdio.h>
+#include <string.h>
 
 /**************
  * Definitions *
@@ -9,7 +11,7 @@
 
 #define DEBUG
 #ifdef DEBUG
-#define debug_printf am_util_debug_printf
+#define debug_printf am_util_stdio_printf
 #else
 #define debug_printf(...)
 #endif
@@ -102,11 +104,11 @@ void find_all_non_instruction_vectors(flex_frame_t* frame)
 
 		if(get_timestamp_)
 		{
-			msg.timestamp = get_timestamp_();
+			get_timestamp_(&(msg.timestamp));
 		}
 		else
 		{
-			msg.timestamp = 0;
+			memset(&(msg.timestamp), 0, sizeof(msg.timestamp));
 		}
 
 		switch(vec.type)

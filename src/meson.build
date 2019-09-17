@@ -2,8 +2,6 @@
 
 flex_files = files(
 	'bits.c',
-	'csi.c',
-	'dfe.c',
 	'flex_decoder.c',
 	'flex_decoder_blocks.c',
 	'flex_decoder_fiw.c',
@@ -11,7 +9,6 @@ flex_files = files(
 	'flex_decoder_sync.c',
 	'flex_decoder_validation.c',
 	'flex_decoder_vectors.c',
-	'flex_decoder_4fsk_convert.c',
 	'flex_state_machine.c',
 )
 

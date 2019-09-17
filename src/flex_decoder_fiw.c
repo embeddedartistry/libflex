@@ -9,13 +9,13 @@
 
 #define DEBUG
 #ifdef DEBUG
-#define debug_printf am_util_debug_printf
+#define debug_printf am_util_stdio_printf
 #else
 #define debug_printf(...)
 #endif
 
 // Debug FIW decoding
-#define DEBUG_FIW
+//#define DEBUG_FIW
 
 /******************
  * Implementations *

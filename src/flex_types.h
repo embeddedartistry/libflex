@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "pager_time.h"
+
 #define MAX_FLEX_MSG_BUF_LEN 128
 
 /***************
@@ -69,10 +71,6 @@ typedef enum
 	FLEX_STATE_2FSK_RX,
 	FLEX_STATE_4FSK_PREPARE_RX_3200_BPS,
 	FLEX_STATE_4FSK_PREPARE_RX_6400_BPS,
-	FLEX_STATE_4FSK_SYNC_3200BPS,
-	FLEX_STATE_4FSK_SYNC_6400BPS,
-	FLEX_STATE_4FSK_SYNCED_3200BPS,
-	FLEX_STATE_4FSK_SYNCED_6400BPS,
 	FLEX_STATE_4FSK_RX,
 	FLEX_STATE_MAX,
 } flex_state_t;
@@ -92,9 +90,9 @@ typedef enum
  ********************/
 
 typedef bool (*addr_filter_func_t)(uint32_t /*address */);
-typedef uint32_t (*timestamp_func_t)(void);
+typedef bool (*timestamp_func_t)(pager_time_t* /*pager_time*/);
 typedef uint8_t (*enqueue_func_t)(uint8_t /*radio id*/, uint32_t /* address */,
-								  uint32_t /*timestamp*/, flex_supported_format_e /*format*/,
+								  pager_time_t /*timestamp*/, flex_supported_format_e /*format*/,
 								  uint8_t /*length*/, uint8_t* /*message*/);
 /*************
  * Structures *
@@ -234,7 +232,7 @@ typedef struct
 	uint32_t addr;
 	uint16_t length;
 	flex_supported_format_e format;
-	uint32_t timestamp;
+	pager_time_t timestamp;
 	uint8_t buffer[MAX_FLEX_MSG_BUF_LEN];
 } flex_parsed_msg_t;
 

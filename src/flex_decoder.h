@@ -12,6 +12,7 @@
 	(((x >> 24) & 0xff) | ((x << 8) & 0xff0000) | ((x >> 8) & 0xff00) | ((x << 24) & 0xff000000))
 
 uint32_t reverse_bits_32(uint32_t input);
+uint32_t count_set_bits(uint32_t input);
 uint32_t* getWord(flex_frame_t* frame, unsigned word);
 
 /**
@@ -19,24 +20,6 @@ uint32_t* getWord(flex_frame_t* frame, unsigned word);
  */
 
 flex_state_t check_sync_a1(flex_payload_t* flex_payload, uint16_t value);
-
-/**
- * 4 FSK Raw Signal Decoding
- */
-// TODO: this belongs in the radio driver?
-int flex_invc_correlator(const int16_t* p);
-unsigned sync_4fsk_find_peak(const uint8_t* payload, size_t len);
-void condition_data_4fsk(uint8_t* payload, size_t len, uint8_t* decoded);
-
-/// Computes the DFE coefficients (dfe_f, dfe_b) from thee channel state information
-void dfe_compute_coeff(dfe_t* dfe);
-
-/// Computes the decision point variable from the input sample
-void dfe_compute(dfe_t* dfe, int16_t sample);
-
-/// Computes the channel state information by multiplying the received inverted Sync C sequence
-/// with a previously-derived matrix
-void csi_compute(int16_t csi[4], const int16_t* p);
 
 /**
  * FSK Decoding to Blocks

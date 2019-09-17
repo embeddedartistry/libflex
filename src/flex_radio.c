@@ -28,11 +28,11 @@
 //#define DEBUG_REGISTERS
 
 // Uncomment to print raw packet information received by the radio
-//\#define DEBUG_PACKETS
+//#define DEBUG_PACKETS
 
 #define DEBUG
 #ifdef DEBUG
-#define debug_printf am_util_debug_printf
+#define debug_printf am_util_stdio_printf
 #else
 #define debug_printf(...)
 #endif
@@ -60,7 +60,7 @@ static void radio0_handler(wsfEventMask_t event, wsfMsgHdr_t* pMsg);
 static void radio1_handler(wsfEventMask_t event, wsfMsgHdr_t* pMsg);
 static void print_packet(flex_radio_t radio, ax_packet* packet);
 static flex_state_t radio_react(ax_config* config, flex_state_t curr_state, ax_packet* packet,
-								unsigned* expected_rx_bytes);
+								wsfTimer_t* timer, unsigned* expected_rx_bytes);
 static flex_state_t return_to_wait_state(ax_config* config);
 static flex_state_t prepare_2fsk_rx(ax_config* config, flex_state_t curr_state,
 									unsigned* expected_rx_bytes);
@@ -68,12 +68,8 @@ static flex_state_t prepare_4fsk_rx(ax_config* config, flex_state_t curr_state,
 									unsigned* expected_rx_bytes);
 static int flex_rx(ax_config* config, flex_payload_t* flex_payload, ax_packet* rx_pkt,
 				   wsfTimer_t* timer, unsigned expected_rx_bytes, flex_state_t current_state);
-static int flex_rx_2fsk(ax_config* config, ax_packet* rx_pkt, wsfTimer_t* timer,
+static int flex_rx_fsk(ax_config* config, ax_packet* rx_pkt, wsfTimer_t* timer,
 						unsigned expected_rx_bytes);
-static int flex_rx_4fsk(ax_config* config, flex_payload_t* flex_payload, ax_packet* rx_pkt,
-						wsfTimer_t* timer, unsigned expected_rx_bytes);
-static int flex_rx_4fsk_sync(ax_config* config, ax_packet* rx_pkt, wsfTimer_t* timer,
-							 unsigned expected_rx_bytes);
 
 /***************
  * Declarations *
@@ -126,8 +122,7 @@ const am_hal_gpio_pincfg_t RADIO1_IRQ_PINCFG = {
 static ax_modulation FSK2_MODULATION = {
 	.modulation = AX_MODULATION_FSK | AX_MODULATION_HALFSPEED, // MODULATION=0x18 in example
 	.encoding = AX_ENC_INV,
-	.framing = AX_FRAMING_MODE_RAW_SOFT_BITS | AX_FRAMING_MODE_HDLC |
-			   AX_FRAMING_ABORT, // 0x6 in example, 0x7 when RX on
+	.framing = AX_FRAMING_MODE_RAW_PATTERN_MATCH,
 	.shaping = AX_MODCFGF_FREQSHAPE_GAUSSIAN_BT_0_5, // From AXSEM Example, MODCFGF = 0x3
 	.bitrate = 3200,
 	.fec = 0,
@@ -162,25 +157,22 @@ static const ax_params radio0_flex_params = {
 	.match0_length = 0x1F, // FROM AXSEM Example
 	.decimation = 0x0D, // Updated via RadioLab calculation
 	.rx_data_rate = 0x0C4BE, // Updated via RadioLab calculation
-	.max_rf_offset = 0x0772, // 0x4BE, // From AXSEM Example
+	.max_rf_offset = 0x0780, // From AXSEM Example
 	.fskd = 0x0428, // Updated via RadioLab calculation
 	.ampl_filter = 0, // From AXSEM Example
-	.iffreq = 0x04B1, // Updated via RadioLab calculation
+	.iffreq = 0x0321, // Updated via RadioLab calculation
 	.rx_pll_boost_time = MANTISSA_3_5_TO_AX_VAL(0x33), // Updated via RadioLab calculation
 	.rx_pll_settle_time = MANTISSA_3_5_TO_AX_VAL(0x14), // Updated via RadioLab calculation
 	.rx_offset_acq_time = 0x00, // Updated via RadioLab calculation
 	.rx_coarse_agc = MANTISSA_3_5_TO_AX_VAL(0x73), // Updated via RadioLab calculation
 	.rx_agc_settling = MANTISSA_3_5_TO_AX_VAL(0x0), // From AX Example
 	.rx_rssi_settling = MANTISSA_3_5_TO_AX_VAL(0x03), // Updated via RadioLab calculation
-	.preamble_1_timeout = MANTISSA_3_5_TO_AX_VAL(
-		0x0), // Updated via RadioLab calculation - TODO: but another run gave us 0x19...
+	.preamble_1_timeout = MANTISSA_3_5_TO_AX_VAL(0x0),
 	.preamble_2_timeout = MANTISSA_3_5_TO_AX_VAL(0x35), // From AX Example
-	.rssi_abs_thr = 0xC6, // From AX Example
-	.rssi_offset = 0x0, // TODO: tune this value
+	.rssi_abs_thr = 0xE3, // From AX Example
+	.rssi_offset = 0xFA,
 	.rssi_background_avg_time_constant = 0x02, // From AX Example
-	.rssi_background_relative_thresh = 0x20, // From AX Example
-	.pkt_misc_flags =
-		AX_PKT_FLAGS_RSSI_UNITS_BIT_TIME | AX_PKT_FLAGS_AGC_UNITS_BIT_TIME, // AXSEM Example: 0x3
+	.rssi_background_relative_thresh = 0x0, // From AX Example
 	.rx_param_sets[0] =
 		{
 			.agc_decay = 0xD, // Updated via RadioLab calculation
@@ -196,15 +188,8 @@ static const ax_params radio0_flex_params = {
 			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
 			.rffreq_rg_phase_det = 0x8, // Updated via RadioLab calculation
 			.rffreq_rg_freq_det = 0x8, // Updated via RadioLab calculation
-			/*
-			.amplflags =
-				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
-																  // AMPLITUDEGAIN = 0x46
-			*/
 			.amplgain = 6, // Updated via RadioLab calculation: 0x06
 			.freq_dev = 0,
-			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
-			.fsk4_decay = 6, // Updated via RadioLab calculation
 		},
 	.rx_param_sets[1] =
 		{
@@ -221,15 +206,8 @@ static const ax_params radio0_flex_params = {
 			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
 			.rffreq_rg_phase_det = 0x8, // Updated via RadioLab calculation
 			.rffreq_rg_freq_det = 0x8, // Updated via RadioLab calculation
-			/*
-			.amplflags =
-				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
-																  // AMPLITUDEGAIN = 0x46
-			*/
 			.amplgain = 6, // FROM AXSEM Example, decomposed AMPLITUDEGAIN = 0x46
 			.freq_dev = 0x012C, // Updated via RadioLab calculation
-			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
-			.fsk4_decay = 6, // Updated via RadioLab calculation
 		},
 	.rx_param_sets[3] =
 		{
@@ -248,15 +226,8 @@ static const ax_params radio0_flex_params = {
 			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
 			.rffreq_rg_phase_det = 0xC, // Updated via RadioLab calculation
 			.rffreq_rg_freq_det = 0xC, // Updated via RadioLab calculation
-			/*
-			.amplflags =
-				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
-																  // AMPLITUDEGAIN = 0x46
-			*/
 			.amplgain = 6, // FROM AXSEM Example, decomposed AMPLITUDEGAIN = 0x46
 			.freq_dev = 0x012C, // From AXSEM Example, second set of RX params
-			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
-			.fsk4_decay = 6, // Updated via RadioLab calculation
 		},
 };
 
@@ -311,15 +282,8 @@ static const ax_params radio1_flex_params = {
 			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
 			.rffreq_rg_phase_det = 0x8, // Updated via RadioLab calculation
 			.rffreq_rg_freq_det = 0x8, // Updated via RadioLab calculation
-			/*
-			.amplflags =
-				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
-																  // AMPLITUDEGAIN = 0x46
-			*/
 			.amplgain = 6, // Updated via RadioLab calculation: 0x06
 			.freq_dev = 0,
-			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
-			.fsk4_decay = 6, // Updated via RadioLab calculation
 		},
 	.rx_param_sets[1] =
 		{
@@ -336,15 +300,8 @@ static const ax_params radio1_flex_params = {
 			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
 			.rffreq_rg_phase_det = 0x8, // Updated via RadioLab calculation
 			.rffreq_rg_freq_det = 0x8, // Updated via RadioLab calculation
-			/*
-			.amplflags =
-				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
-																  // AMPLITUDEGAIN = 0x46
-			*/
 			.amplgain = 6, // FROM AXSEM Example, decomposed AMPLITUDEGAIN = 0x46
 			.freq_dev = 0x012C, // Updated via RadioLab calculation
-			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
-			.fsk4_decay = 6, // Updated via RadioLab calculation
 		},
 	.rx_param_sets[3] =
 		{
@@ -363,15 +320,8 @@ static const ax_params radio1_flex_params = {
 			.baseband_rg_freq_det = 0x1F, // From AXSEM Example
 			.rffreq_rg_phase_det = 0xC, // Updated via RadioLab calculation
 			.rffreq_rg_freq_det = 0xC, // Updated via RadioLab calculation
-			/*
-			.amplflags =
-				AX_AMPLGAIN_TRY_TO_CORRECT_AMPLITUDE_ON_AGC_JUMP, // FROM AXSEM Example, decomposed
-																  // AMPLITUDEGAIN = 0x46
-			*/
 			.amplgain = 6, // FROM AXSEM Example, decomposed AMPLITUDEGAIN = 0x46
 			.freq_dev = 0x012C, // From AXSEM Example, second set of RX params
-			.fsk4_flags = AX_FOURFSK_ENABLE_DEVIATION_UPDATE, // Updated via RadioLab calculation
-			.fsk4_decay = 6, // Updated via RadioLab calculation
 		},
 };
 
@@ -449,15 +399,6 @@ void radio1_handler(wsfEventMask_t event, wsfMsgHdr_t* pMsg)
 	}
 }
 
-#if 0
-void configure_flex_pattern_match_a_secondhalf(ax_config* config)
-{
-	ax_hw_write_register_32(config, AX_REG_MATCH0PAT,
-                             (FLEX_ASECONDHALF << 16) | FLEX_AFIRSTHALF);
-	ax_hw_write_register_8(config, AX_REG_MATCH0LEN, 0x0F);
-}
-#endif
-
 void radio0_init()
 {
 	radio0_task_handle_ = WsfOsSetNextHandler(radio0_handler);
@@ -477,6 +418,7 @@ void radio0_init()
 	}
 
 	ax_set_pinfunc_irq(&radio0_config, 0x3); // use as IRQ pin, value provided by AX example
+	FSK2_MODULATION.encoding = AX_ENC_INV;
 	ax_custom_params(&radio0_config, &FSK2_MODULATION, &radio0_flex_params);
 	ax_fifo_clear(&radio0_config);
 	ax_rx_on(&radio0_config, &FSK2_MODULATION);
@@ -518,10 +460,11 @@ void radio1_init()
 	}
 
 	ax_set_pinfunc_irq(&radio1_config, 0x3); // use as IRQ pin, value provided by AX example
+	FSK2_MODULATION.encoding = 0;
 	ax_custom_params(&radio1_config, &FSK2_MODULATION, &radio1_flex_params);
 	ax_fifo_clear(&radio1_config);
-	ax_hw_write_register_16(&radio1_config, AX_REG_IRQMASK, AX_IRQMFIFONOTEMPTY);
 	ax_rx_on(&radio1_config, &FSK2_MODULATION);
+	ax_hw_write_register_16(&radio1_config, AX_REG_IRQMASK, AX_IRQMFIFONOTEMPTY);
 
 	// We configure GPIO after we configure AX radio RX to avoid interrupting initialization with
 	// rx_packet() calls NVIC_SetPriority(GPIO_IRQn, NVIC_configMAX_SYSCALL_INTERRUPT_PRIORITY);
@@ -548,13 +491,10 @@ void radio0_configure()
 	radio0_config.f_xtal = XTAL_FREQUENCY_HZ;
 	radio0_config.load_capacitance = 0; // AXSEMI Example sets this to 0
 	radio0_config.synthesiser.A.frequency = RADIO0_FREQUENCY_HZ;
-	radio0_config.synthesiser.B.frequency = RADIO0_FREQUENCY_HZ;
 	radio0_config.synthesiser.A.rfdiv = AX_RFDIV_0;
-	radio0_config.synthesiser.B.rfdiv = AX_RFDIV_0;
 	radio0_config.synthesiser.vco_type = AX_VCO_INTERNAL;
 	radio0_config.synthesiser.params.loop = AX_PLLLOOP_INTERNAL_FILTER_BW_500_KHZ |
-											AX_PLLLOOP_FILTER_ENABLE_EXTERNAL |
-											AX_PLLLOOP_FILTER_DIRECT; // From AXSEMI Example
+											AX_PLLLOOP_FILTER_ENABLE_EXTERNAL ; // From Radiolab
 	radio0_config.synthesiser.params.charge_pump_current = 8;
 	radio0_config.synthesiser.params.pll_vco_current =
 		AX_PLLVCOI_ENABLE_MANUAL | 0x16; // Updated via RadioLab Calculation
@@ -573,24 +513,22 @@ void radio0_configure()
 
 void radio1_configure()
 {
-	radio0_flex_payload.radio_id = 1;
+	radio1_flex_payload.radio_id = 1;
 
 	/// Configure AX Radio
 	radio1_config.clock_source = AX_CLOCK_SOURCE_TCXO;
 	radio1_config.f_xtal = XTAL_FREQUENCY_HZ;
 	radio1_config.load_capacitance = 0; // AXSEMI Example sets this to 0
 	radio1_config.synthesiser.A.frequency = RADIO1_FREQUENCY_HZ;
-	radio1_config.synthesiser.B.frequency = RADIO1_FREQUENCY_HZ;
 	radio1_config.synthesiser.A.rfdiv = AX_RFDIV_0;
-	radio1_config.synthesiser.B.rfdiv = AX_RFDIV_0;
-	radio0_config.synthesiser.vco_type = AX_VCO_INTERNAL_EXTERNAL_INDUCTOR;
+	radio1_config.synthesiser.vco_type = AX_VCO_INTERNAL_EXTERNAL_INDUCTOR;
 	radio1_config.synthesiser.params.loop =
 		AX_PLLLOOP_INTERNAL_FILTER_BW_200_KHZ |
 		AX_PLLLOOP_FILTER_ENABLE_EXTERNAL; // From RadioLab calculation
 	radio1_config.synthesiser.params.charge_pump_current = 0x10; // From RadioLab calculation
 	radio1_config.synthesiser.params.pll_vco_current =
-		AX_PLLVCOI_ENABLE_MANUAL | 0x17; // AXSEMI Sets x97
-	radio1_config.synthesiser.params.f34 = 0xA;
+		AX_PLLVCOI_ENABLE_MANUAL | 0x16; // From radio lab calculation, AXSEMI Sets x97
+	radio1_config.synthesiser.params.f34 = 8;
 
 	radio1_config.spi_transfer = radio1_spi_transfer;
 	radio1_config.pkt_store_flags = AX_PKT_STORE_RSSI | AX_PKT_STORE_RF_OFFSET;
@@ -645,7 +583,7 @@ void print_packet(flex_radio_t radio, ax_packet* packet)
 
 flex_state_t return_to_wait_state(ax_config* config)
 {
-	ax_hw_write_register_16(&radio0_config, AX_REG_IRQMASK, 0); // Disable IRQs
+	ax_hw_write_register_16(config, AX_REG_IRQMASK, 0); // Disable IRQs
 	ax_hw_write_register_8(config, AX_REG_MODULATION, AX_MODULATION_FSK | AX_MODULATION_HALFSPEED);
 	ax_hw_write_register_8(config, AX_REG_RXPARAMSETS, 0xF4);
 	ax_hw_write_register_8(config, AX_REG_PKTCHUNKSIZE, 0xD);
@@ -653,12 +591,9 @@ flex_state_t return_to_wait_state(ax_config* config)
 	ax_hw_write_register_32(config, AX_REG_MATCH0PAT, FLEX_MATCH0_A_PATTERN);
 	ax_hw_write_register_8(config, AX_REG_MATCH0LEN, 0x1f); // From AXSem Example
 	ax_hw_write_register_8(config, AX_REG_MATCH0MAX, 0x1f); // From AXSem Example
-	ax_hw_write_register_8(config, AX_REG_FRAMING,
-						   AX_FRAMING_MODE_RAW_SOFT_BITS | AX_FRAMING_MODE_HDLC | AX_FRAMING_ABORT);
-	ax_hw_write_register_8(config, AX_REG_PKTLENOFFSET, FSK2_MODULATION.fixed_packet_length);
-	ax_hw_write_register_8(config, 0xF72, 0x0); // From AXSemi Example
+	ax_hw_write_register_8(config, AX_REG_FRAMING, AX_FRAMING_MODE_RAW_PATTERN_MATCH | AX_FRAMING_ABORT);
 	ax_fifo_clear(config);
-	ax_hw_write_register_16(&radio0_config, AX_REG_IRQMASK, AX_IRQMFIFONOTEMPTY); // Renable IRQ
+	ax_hw_write_register_16(config, AX_REG_IRQMASK, AX_IRQMFIFONOTEMPTY); // Renable IRQ
 
 	return FLEX_STATE_WAIT_FOR_RX;
 }
@@ -671,29 +606,21 @@ flex_state_t prepare_2fsk_rx(ax_config* config, flex_state_t curr_state,
 		*expected_rx_bytes = RX_LENGTH_3200BPS;
 		ax_hw_write_register_8(config, AX_REG_MODULATION,
 							   AX_MODULATION_FSK); // Disable the HALFSPEED flag for 3200bps
-		ax_hw_write_register_32(config, AX_REG_MATCH0PAT, FLEX_MATCH0_C_3200BPS_PATTERN);
-		ax_hw_write_register_8(
-			config, AX_REG_MATCH0LEN,
-			31); // +4 from AXSem example, to get rid of 4 B sync bits from message
-		ax_hw_write_register_8(config, AX_REG_MATCH0MAX,
-							   24); // Adjusted from AXSem example to get rid of extra sync bits
+		ax_hw_write_register_32(config, AX_REG_MATCH0PAT, FLEX_MATCH0_C_PATTERN);
+		ax_hw_write_register_8(config, AX_REG_MATCH0LEN, 31);
+		ax_hw_write_register_8(config, AX_REG_MATCH0MAX, 26);
 	}
 	else
 	{
-		// 1600 bps
 		*expected_rx_bytes = RX_LENGTH_1600BPS;
-		ax_hw_write_register_32(config, AX_REG_MATCH0PAT, FLEX_MATCH0_C_PATTERN);
-		ax_hw_write_register_8(
-			config, AX_REG_MATCH0LEN,
-			19); // +4 from AXSem example, to get rid of 4 B sync bits from message
-		ax_hw_write_register_8(config, AX_REG_MATCH0MAX, 0xf); // From AXSem Example
+		ax_hw_write_register_32(config, AX_REG_MATCH0PAT, (uint32_t)((uint64_t)FLEX_MATCH0_C_PATTERN << 12));
+		ax_hw_write_register_8(config, AX_REG_MATCH0LEN, 19);
+		ax_hw_write_register_8(config, AX_REG_MATCH0MAX, 15);
 	}
 
 	ax_hw_write_register_8(config, AX_REG_RXPARAMSETS, 0xFF);
 	ax_hw_write_register_8(config, AX_REG_PKTCHUNKSIZE, AX_PKT_MAXIMUM_CHUNK_SIZE_32_BYTES);
-	ax_hw_write_register_8(config, AX_REG_PKTLENCFG,
-						   0xf); // Disable packet end detection // TODO: magic word???
-	ax_hw_write_register_8(config, AX_REG_PKTLENOFFSET, FSK2_MODULATION.fixed_packet_length + 4);
+	ax_hw_write_register_8(config, AX_REG_PKTLENCFG, 0xf); // Disable packet end detection
 	ax_fifo_clear(config);
 
 	return FLEX_STATE_2FSK_RX;
@@ -702,36 +629,27 @@ flex_state_t prepare_2fsk_rx(ax_config* config, flex_state_t curr_state,
 flex_state_t prepare_4fsk_rx(ax_config* config, flex_state_t curr_state,
 							 unsigned* expected_rx_bytes)
 {
-	flex_state_t next_state;
-
 	if(curr_state == FLEX_STATE_4FSK_PREPARE_RX_6400_BPS)
 	{
 		ax_hw_write_register_8(config, AX_REG_MODULATION,
 							   AX_MODULATION_FSK); // Disable the HALFSPEED flag for 6400bps
-		*expected_rx_bytes = FSK4_SYNC_BYTES_6400BPS; // This is for the Sync RX
-		next_state = FLEX_STATE_4FSK_SYNC_6400BPS;
+		//*expected_rx_bytes = FSK4_SYNC_BYTES_6400BPS; // This is for the Sync RX
 	}
 	else
 	{
-		*expected_rx_bytes = FSK4_SYNC_BYTES_3200BPS; // This is for the Sync RX
-		next_state = FLEX_STATE_4FSK_SYNC_3200BPS;
+		//*expected_rx_bytes = FSK4_SYNC_BYTES_3200BPS; // This is for the Sync RX
 	}
 
-	ax_hw_write_register_8(config, 0xF72, 0x06); // From AXSemi Example
-	ax_hw_write_register_8(config, AX_REG_PKTCHUNKSIZE, AX_PKT_MAXIMUM_CHUNK_SIZE_16_BYTES);
 	ax_fifo_clear(config);
-	ax_hw_write_register_8(config, AX_REG_FRAMING,
-						   AX_FRAMING_MODE_RAW_SOFT_BITS | AX_FRAMING_ABORT);
 
-	return next_state;
+	return FLEX_STATE_4FSK_RX;
 }
 
-flex_state_t radio_react(ax_config* config, flex_state_t curr_state, ax_packet* packet,
+flex_state_t radio_react(ax_config* config, flex_state_t curr_state, ax_packet* packet, wsfTimer_t* timer,
 						 unsigned* expected_rx_bytes)
 {
 	// We only need to handle specific situations
 	flex_state_t next_state = curr_state;
-	uint8_t count;
 
 	*expected_rx_bytes = 0;
 
@@ -739,47 +657,17 @@ flex_state_t radio_react(ax_config* config, flex_state_t curr_state, ax_packet* 
 	{
 		case FLEX_STATE_PREPARE_FOR_RX:
 			debug_printf("Returning to Wait State\n");
-			// next_state = FLEX_STATE_WAIT_FOR_RX;
-			// ax_rx_on(config, &FSK2_MODULATION);
 			next_state = return_to_wait_state(config);
 			break;
 		case FLEX_STATE_2FSK_PREPARE_RX_AT_3200_BPS:
 		case FLEX_STATE_2FSK_PREPARE_RX_AT_1600_BPS:
 			next_state = prepare_2fsk_rx(config, curr_state, expected_rx_bytes);
-			// TODO: not only radio0!
-			WsfTimerStartMs(&radio0_timer_, 250);
+			WsfTimerStartMs(timer, 500);
 			break;
 		case FLEX_STATE_4FSK_PREPARE_RX_6400_BPS:
 		case FLEX_STATE_4FSK_PREPARE_RX_3200_BPS:
 			next_state = prepare_4fsk_rx(config, curr_state, expected_rx_bytes);
-			break;
-		case FLEX_STATE_4FSK_SYNCED_6400BPS:
-			*expected_rx_bytes = RX_LENGTH_6400BPS;
-			/* fall through */
-		case FLEX_STATE_4FSK_SYNCED_3200BPS:
-			if(*expected_rx_bytes == 0)
-			{
-				// Don't overwrite 6400's setting
-				*expected_rx_bytes =
-					RX_LENGTH_4FSK_3200BPS; // TODO: confirm - from AXSem Example... Seems low?
-			}
-
-			ax_hw_write_register_8(config, AX_REG_PKTCHUNKSIZE,
-								   AX_PKT_MAXIMUM_CHUNK_SIZE_128_BYTES);
-
-			// Adjust packet location and payload size based on what we received during
-			// the sync process
-			count = packet->data[0];
-			packet->length = count;
-			memmove(packet->data, &packet->data[1], count);
-			debug_printf("After 4FSK sync, we preserved the following %d calculated data values:\n",
-						 count);
-			for(int i = 0; i < count; i++)
-			{
-				debug_printf("0x%x ", packet->data[i]);
-			}
-			debug_printf("\n");
-			next_state = FLEX_STATE_4FSK_RX;
+			WsfTimerStartMs(timer, 500);
 			break;
 		default:
 			// We only need to handle specific intermediary modes
@@ -802,12 +690,8 @@ int flex_rx(ax_config* config, flex_payload_t* flex_payload, ax_packet* rx_pkt, 
 		case FLEX_STATE_WAIT_FOR_RX:
 			return ax_rx_packet(config, rx_pkt);
 		case FLEX_STATE_2FSK_RX:
-			return flex_rx_2fsk(config, rx_pkt, timer, expected_rx_bytes);
-		case FLEX_STATE_4FSK_SYNC_3200BPS:
-		case FLEX_STATE_4FSK_SYNC_6400BPS:
-			return flex_rx_4fsk_sync(config, rx_pkt, timer, expected_rx_bytes);
 		case FLEX_STATE_4FSK_RX:
-			return flex_rx_4fsk(config, flex_payload, rx_pkt, timer, expected_rx_bytes);
+			return flex_rx_fsk(config, rx_pkt, timer, expected_rx_bytes);
 		default:
 			// return error
 			break;
@@ -816,7 +700,7 @@ int flex_rx(ax_config* config, flex_payload_t* flex_payload, ax_packet* rx_pkt, 
 	return r;
 }
 
-int flex_rx_2fsk(ax_config* config, ax_packet* rx_pkt, wsfTimer_t* timer,
+int flex_rx_fsk(ax_config* config, ax_packet* rx_pkt, wsfTimer_t* timer,
 				 unsigned expected_rx_bytes)
 {
 	ax_rx_chunk rx_chunk;
@@ -909,122 +793,6 @@ int flex_rx_2fsk(ax_config* config, ax_packet* rx_pkt, wsfTimer_t* timer,
 	}
 }
 
-int flex_rx_4fsk_sync(ax_config* config, ax_packet* rx_pkt, wsfTimer_t* timer,
-					  unsigned expected_rx_bytes)
-{
-	ax_rx_chunk rx_chunk;
-	uint16_t pkt_wr_index = 0;
-	uint16_t length;
-
-	// TODO: we can't return early from this function because of this behavior right here - we
-	// leave, waiting on more packets, come back, and reset our to_discard bytes.
-	unsigned to_discard = expected_rx_bytes;
-	unsigned offset = 0;
-	expected_rx_bytes = 40; // From AX Semi Example
-
-	while(1)
-	{
-		/* Check if FIFO is not empty */
-		if(ax_fifo_rx_softbits(config, &rx_chunk))
-		{
-			WsfTimerStop(timer); // TODO: Refactor so this is only called once per transfer
-
-			/* Got something from FIFO */
-			switch(rx_chunk.chunk_t)
-			{
-				case AX_FIFO_CHUNK_DATA:
-					// 4FSK Sync example from AX Semi discards expected_rx_bytes before syncing...
-
-					length = rx_chunk.chunk.data.length;
-					if(to_discard)
-					{
-						// we're just flushing these bytes
-						if(to_discard < length)
-						{
-							offset = to_discard;
-							to_discard = 0;
-						}
-						else
-						{
-							to_discard -= length;
-							continue;
-						}
-					}
-
-					/* copy in this chunk */
-					memcpy(rx_pkt->data + pkt_wr_index, rx_chunk.chunk.data.data + offset,
-						   length - offset);
-					pkt_wr_index += length;
-					offset = 0;
-
-					if(pkt_wr_index >= expected_rx_bytes)
-					{
-						// Then mark as done so we go to processing step
-						// Note that we don't want to lose any overflow from our expected at this
-						// stage!
-						rx_pkt->length = pkt_wr_index;
-						return 1;
-					}
-				default:
-					break;
-			}
-		}
-	}
-
-	// TODO: add a timeout. Should be like 25+ms
-}
-
-int flex_rx_4fsk(ax_config* config, flex_payload_t* flex_payload, ax_packet* rx_pkt,
-				 wsfTimer_t* timer, unsigned expected_rx_bytes)
-{
-	ax_rx_chunk rx_chunk;
-
-	// TODO: we can't return early from this function because of this behavior right here - we
-	// leave, waiting on more packets, come back, and reset our to_discard bytes.
-	uint16_t pkt_wr_index =
-		rx_pkt->length; // Remember, we stored some data during the sync process!
-	uint16_t length;
-	uint16_t bytes_processed;
-	uint8_t rx_data_offset = 0;
-
-	while(1)
-		if(ax_fifo_rx_softbits(config, &rx_chunk))
-		{
-			WsfTimerStop(timer); // TODO: Refactor so this is only called once per transfer
-
-			/* Got something from FIFO */
-			switch(rx_chunk.chunk_t)
-			{
-				case AX_FIFO_CHUNK_DATA:
-					length = rx_chunk.chunk.data.length;
-
-					// Now we can process the packet data :)
-					bytes_processed =
-						handle_4fsk_rx(flex_payload, rx_pkt->data + pkt_wr_index,
-									   expected_rx_bytes - pkt_wr_index, // remaining bytes
-									   rx_chunk.chunk.data.data + rx_data_offset, length);
-
-					// Reset data pointer offset
-					rx_data_offset = 0;
-
-					// Update our rx buffer index with the processed bytes from the 4fsk handler
-					pkt_wr_index += bytes_processed;
-
-					/* are we done for this packet */
-					if(pkt_wr_index >= expected_rx_bytes)
-					{
-						rx_pkt->length = expected_rx_bytes;
-						return 1;
-					}
-					break;
-				default:
-					break;
-			}
-		}
-
-	// TODO: add a timeout. Should be 100+ms
-}
-
 /******************
  * Implementations *
  ******************/
@@ -1070,7 +838,7 @@ int radio0_rx()
 		radio0_flex_state = interpret_message(radio0_flex_state, &radio0_flex_payload,
 											  radio0_rx_packet.data, radio0_rx_packet.length);
 		radio0_flex_state = radio_react(&radio0_config, radio0_flex_state, &radio0_rx_packet,
-										&radio0_expected_rx_bytes);
+										&radio0_timer_, &radio0_expected_rx_bytes);
 	}
 
 	return 0;
@@ -1078,16 +846,16 @@ int radio0_rx()
 
 int radio1_rx()
 {
-	while(flex_rx(&radio1_config, &radio0_flex_payload, &radio1_rx_packet, &radio1_timer_,
+	while(flex_rx(&radio1_config, &radio1_flex_payload, &radio1_rx_packet, &radio1_timer_,
 				  radio1_expected_rx_bytes, radio1_flex_state))
 	{
 #ifdef DEBUG_PACKETS
-		print_packet(RADIO_929MHZ, &radio1_rx_packet);
+		print_packet(RADIO_152_6_MHZ, &radio1_rx_packet);
 #endif
 		radio1_flex_state = interpret_message(radio1_flex_state, &radio1_flex_payload,
 											  radio1_rx_packet.data, radio1_rx_packet.length);
 		radio1_flex_state = radio_react(&radio1_config, radio1_flex_state, &radio1_rx_packet,
-										&radio1_expected_rx_bytes);
+										&radio1_timer_, &radio1_expected_rx_bytes);
 	}
 
 	return 0;

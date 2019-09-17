@@ -18,7 +18,7 @@ static uint8_t getWordValidity(flex_frame_t* frame, uint8_t word);
 
 #define DEBUG
 #ifdef DEBUG
-#define debug_printf am_util_debug_printf
+#define debug_printf am_util_stdio_printf
 #else
 #define debug_printf(...)
 #endif
@@ -80,9 +80,6 @@ uint32_t decodeAddress(flex_frame_t* frame, uint8_t addr_pos)
 		uint32_t address2 = reverse_bits_32(*getWord(frame, addr_pos + 1));
 		address &= 0xFFFF; // Force 16 bits!
 		address2 &= 0xFFFF; // Force 16 bits!
-#ifdef DEBUG_ADDRESS
-		debug_printf("Raw Address 0: 0x%x, Raw Address 1: 0x%x\n", address, address2);
-#endif
 		address = longBinaryToCapcode(address, address2);
 #ifdef DEBUG_ADDRESS
 		debug_printf("Decoded long address: %d\n", address);
@@ -459,13 +456,13 @@ void decode_binary_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_inde
 	uint32_t current_word;
 	uint32_t message_num;
 	uint8_t fragment;
-	bool retrieval = false;
-	bool maildrop = false;
+	bool __attribute__((unused)) retrieval = false;
+	bool __attribute__((unused)) maildrop = false;
 	uint8_t msg_type = 0;
 	unsigned start_offset = 0;
-	unsigned skip_bits = 0;
-	unsigned bits_per_symbol = 1;
-	unsigned signature;
+	unsigned __attribute__((unused)) skip_bits = 0;
+	unsigned __attribute__((unused)) bits_per_symbol = 1;
+	unsigned __attribute__((unused)) signature;
 	unsigned count = 8;
 	unsigned char byte;
 
