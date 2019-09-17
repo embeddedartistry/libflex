@@ -69,7 +69,7 @@ static flex_state_t prepare_4fsk_rx(ax_config* config, flex_state_t curr_state,
 static int flex_rx(ax_config* config, flex_payload_t* flex_payload, ax_packet* rx_pkt,
 				   wsfTimer_t* timer, unsigned expected_rx_bytes, flex_state_t current_state);
 static int flex_rx_fsk(ax_config* config, ax_packet* rx_pkt, wsfTimer_t* timer,
-						unsigned expected_rx_bytes);
+					   unsigned expected_rx_bytes);
 
 /***************
  * Declarations *
@@ -493,8 +493,8 @@ void radio0_configure()
 	radio0_config.synthesiser.A.frequency = RADIO0_FREQUENCY_HZ;
 	radio0_config.synthesiser.A.rfdiv = AX_RFDIV_0;
 	radio0_config.synthesiser.vco_type = AX_VCO_INTERNAL;
-	radio0_config.synthesiser.params.loop = AX_PLLLOOP_INTERNAL_FILTER_BW_500_KHZ |
-											AX_PLLLOOP_FILTER_ENABLE_EXTERNAL ; // From Radiolab
+	radio0_config.synthesiser.params.loop =
+		AX_PLLLOOP_INTERNAL_FILTER_BW_500_KHZ | AX_PLLLOOP_FILTER_ENABLE_EXTERNAL; // From Radiolab
 	radio0_config.synthesiser.params.charge_pump_current = 8;
 	radio0_config.synthesiser.params.pll_vco_current =
 		AX_PLLVCOI_ENABLE_MANUAL | 0x16; // Updated via RadioLab Calculation
@@ -591,7 +591,8 @@ flex_state_t return_to_wait_state(ax_config* config)
 	ax_hw_write_register_32(config, AX_REG_MATCH0PAT, FLEX_MATCH0_A_PATTERN);
 	ax_hw_write_register_8(config, AX_REG_MATCH0LEN, 0x1f); // From AXSem Example
 	ax_hw_write_register_8(config, AX_REG_MATCH0MAX, 0x1f); // From AXSem Example
-	ax_hw_write_register_8(config, AX_REG_FRAMING, AX_FRAMING_MODE_RAW_PATTERN_MATCH | AX_FRAMING_ABORT);
+	ax_hw_write_register_8(config, AX_REG_FRAMING,
+						   AX_FRAMING_MODE_RAW_PATTERN_MATCH | AX_FRAMING_ABORT);
 	ax_fifo_clear(config);
 	ax_hw_write_register_16(config, AX_REG_IRQMASK, AX_IRQMFIFONOTEMPTY); // Renable IRQ
 
@@ -613,7 +614,8 @@ flex_state_t prepare_2fsk_rx(ax_config* config, flex_state_t curr_state,
 	else
 	{
 		*expected_rx_bytes = RX_LENGTH_1600BPS;
-		ax_hw_write_register_32(config, AX_REG_MATCH0PAT, (uint32_t)((uint64_t)FLEX_MATCH0_C_PATTERN << 12));
+		ax_hw_write_register_32(config, AX_REG_MATCH0PAT,
+								(uint32_t)((uint64_t)FLEX_MATCH0_C_PATTERN << 12));
 		ax_hw_write_register_8(config, AX_REG_MATCH0LEN, 19);
 		ax_hw_write_register_8(config, AX_REG_MATCH0MAX, 15);
 	}
@@ -645,8 +647,8 @@ flex_state_t prepare_4fsk_rx(ax_config* config, flex_state_t curr_state,
 	return FLEX_STATE_4FSK_RX;
 }
 
-flex_state_t radio_react(ax_config* config, flex_state_t curr_state, ax_packet* packet, wsfTimer_t* timer,
-						 unsigned* expected_rx_bytes)
+flex_state_t radio_react(ax_config* config, flex_state_t curr_state, ax_packet* packet,
+						 wsfTimer_t* timer, unsigned* expected_rx_bytes)
 {
 	// We only need to handle specific situations
 	flex_state_t next_state = curr_state;
@@ -700,8 +702,7 @@ int flex_rx(ax_config* config, flex_payload_t* flex_payload, ax_packet* rx_pkt, 
 	return r;
 }
 
-int flex_rx_fsk(ax_config* config, ax_packet* rx_pkt, wsfTimer_t* timer,
-				 unsigned expected_rx_bytes)
+int flex_rx_fsk(ax_config* config, ax_packet* rx_pkt, wsfTimer_t* timer, unsigned expected_rx_bytes)
 {
 	ax_rx_chunk rx_chunk;
 	uint16_t pkt_wr_index = 0;

@@ -21,7 +21,7 @@
 static flex_state_t initial_rx_handler(flex_payload_t* flex_payload, const uint8_t* payload,
 									   size_t len);
 static flex_state_t rx_fsk_handler(flex_payload_t* flex_payload, const uint8_t* payload,
-									size_t len);
+								   size_t len);
 
 /***********************
  * Initial RX Functions *
