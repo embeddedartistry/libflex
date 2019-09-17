@@ -12,9 +12,6 @@
 
 static flex_payload_t payload = {0};
 static uint8_t working_raw_payload[716] = {0};
-
-extern flex_state_t rx_4fsk_sync_handler(flex_payload_t* flex_payload, uint8_t* payload, size_t len,
-										 flex_state_t curr_state);
 /**
  * This is run once before one given test
  */
@@ -40,20 +37,10 @@ static int testTeardown(void** state)
 
 static void fsk4_1600_focused_preamble_demod_test(void** state)
 {
-	flex_state_t current_state = FLEX_STATE_4FSK_SYNC_3200BPS;
-
-	memcpy(working_raw_payload, raw_soft_bits_fsk4_preamble, 48);
-
-	current_state = interpret_message(current_state, &payload, working_raw_payload, 48);
 }
 
 static void fsk4_1600_full_preamble_demod_test(void** state)
 {
-	flex_state_t current_state = FLEX_STATE_4FSK_SYNC_3200BPS;
-
-	memcpy(working_raw_payload, raw_soft_bits_fsk4_preamble_with_discard_bytes, 96);
-
-	current_state = interpret_message(current_state, &payload, working_raw_payload, 96);
 }
 
 #pragma mark - Public Functions -
