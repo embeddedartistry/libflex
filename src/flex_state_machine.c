@@ -115,6 +115,7 @@ flex_state_t rx_fsk_handler(flex_payload_t* flex_payload, const uint8_t* payload
 
 	parse_for_additional_biws(&flex_payload->frame);
 
+	flex_payload->frame.radio_id = flex_payload->radio_id;
 	find_all_non_instruction_vectors(&flex_payload->frame);
 	// TODO: find_all_instruction_vectors(&frame);
 
