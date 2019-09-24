@@ -31,8 +31,9 @@ static void decode_long_address_full_payload(void** state)
 
 	offset += 2; // Bypass SYNC C
 	len -= 2;
+	uint8_t phase = 0;
 
-	convert_to_blocks(&working_raw_payload[offset], len, payload.mode, &payload.frame);
+	convert_to_blocks(&working_raw_payload[offset], len, payload.mode, &payload.frame, phase);
 	validate_blocks(&payload.frame);
 
 	uint32_t biw_raw = *(const uint32_t*)(&(payload.frame.blocks[0].word[0]));

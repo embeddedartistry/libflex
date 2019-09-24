@@ -53,12 +53,32 @@ static void fsk2_3200_test(void** state)
 	assert_int_equal(payload.frame.biw.vector_start, 3);
 }
 
+static void fsk2_3200_phaseb_test(void** state)
+{
+	flex_state_t current_state = FLEX_STATE_2FSK_RX;
+
+	memcpy(working_raw_payload, fsk2_3200_short_addr_phase_b, FLEX_WORKING_PAYLOAD_SIZE);
+
+	current_state =
+		interpret_message(current_state, &payload, working_raw_payload, FLEX_WORKING_PAYLOAD_SIZE);
+
+	assert_int_equal(current_state, FLEX_STATE_PREPARE_FOR_RX);
+
+	// Check BIW against known good values
+	assert_int_equal(payload.frame.biw.priority, 1);
+	assert_int_equal(payload.frame.biw.carry_on, 0);
+	assert_int_equal(payload.frame.biw.eob_info, 0);
+	assert_int_equal(payload.frame.biw.address_start, 1);
+	assert_int_equal(payload.frame.biw.vector_start, 2);
+}
+
 #pragma mark - Public Functions -
 
 int state_machine_fsk2_3200_tests(void)
 {
 	const struct CMUnitTest fsk2_3200_test_list[] = {
 		cmocka_unit_test_setup_teardown(fsk2_3200_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk2_3200_phaseb_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(fsk2_3200_test_list, NULL, NULL);

@@ -101,23 +101,43 @@ flex_state_t rx_fsk_handler(flex_payload_t* flex_payload, const uint8_t* payload
 	offset += sizeof(uint16_t); // bypass C-bar
 	len -= offset; // exclude C-bar
 
-	convert_to_blocks(&payload[offset], len, flex_payload->mode, &flex_payload->frame);
-	validate_blocks(&flex_payload->frame);
-
-	// Next, process the block information word
-	uint32_t biw_raw = *(const uint32_t*)(&(flex_payload->frame.blocks[0].word[0]));
-	bool result = process_biw(biw_raw, &flex_payload->frame);
-	if(!result)
+	uint8_t num_phases = 0;
+	switch(flex_payload->mode)
 	{
-		debug_printf("Error processing BIW. Returning to wait state\n");
-		return FLEX_STATE_PREPARE_FOR_RX;
+		case FLEX_MODE_2FSK_1600BPS:
+			num_phases = 1;
+			break;
+		case FLEX_MODE_2FSK_3200BPS:
+		case FLEX_MODE_4FSK_3200BPS:
+			num_phases = 2;
+			break;
+		case FLEX_MODE_4FSK_6400BPS:
+			num_phases = 4;
+			break;
+		default:
+			assert(0);
 	}
 
-	parse_for_additional_biws(&flex_payload->frame);
+	for(uint8_t phase = 0; phase < num_phases; phase++)
+	{
+		convert_to_blocks(&payload[offset], len, flex_payload->mode, &flex_payload->frame, phase);
+		validate_blocks(&flex_payload->frame);
 
-	flex_payload->frame.radio_id = flex_payload->radio_id;
-	find_all_non_instruction_vectors(&flex_payload->frame);
-	// TODO: find_all_instruction_vectors(&frame);
+		// Next, process the block information word
+		uint32_t biw_raw = *(const uint32_t*)(&(flex_payload->frame.blocks[0].word[0]));
+		bool result = process_biw(biw_raw, &flex_payload->frame);
+		if(!result)
+		{
+			debug_printf("Invalid BIW, skipping phase.\n");
+			continue;
+		}
+
+		parse_for_additional_biws(&flex_payload->frame);
+
+		flex_payload->frame.radio_id = flex_payload->radio_id;
+		find_all_non_instruction_vectors(&flex_payload->frame);
+		// TODO: find_all_instruction_vectors(&frame);
+	}
 
 	// Back to RX!
 	return FLEX_STATE_PREPARE_FOR_RX;

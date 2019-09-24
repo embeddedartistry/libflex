@@ -24,8 +24,10 @@ flex_state_t check_sync_a1(flex_payload_t* flex_payload, uint16_t value);
 /**
  * FSK Decoding to Blocks
  */
-uint32_t get_flex_word(const uint8_t* payload, uint8_t word_position, flex_mode_t mode);
-void convert_to_blocks(const uint8_t* payload, size_t len, flex_mode_t mode, flex_frame_t* frame);
+uint32_t get_flex_word(const uint8_t* payload, uint8_t word_position, flex_mode_t mode,
+					   uint8_t phase);
+void convert_to_blocks(const uint8_t* payload, size_t len, flex_mode_t mode, flex_frame_t* frame,
+					   uint8_t phase);
 void validate_blocks(flex_frame_t* frame);
 
 /**

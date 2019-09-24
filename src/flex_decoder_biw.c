@@ -40,7 +40,9 @@ bool process_biw(uint32_t biw_raw, flex_frame_t* frame)
 #endif
 			break;
 		case VALIDATE_FAIL:
-			debug_printf("Unable to validate/repair BIW for flex frame. Discarding frame.\n");
+#ifdef DEBUG_BIW
+			debug_printf("BIW Validation Failed\n");
+#endif
 			return false;
 			break;
 		default:

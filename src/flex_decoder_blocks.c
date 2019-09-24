@@ -18,13 +18,16 @@
  * Implementations *
  ******************/
 
-uint32_t get_flex_word(const uint8_t* payload, uint8_t word_position, flex_mode_t mode)
+uint32_t get_flex_word(const uint8_t* payload, uint8_t word_position, flex_mode_t mode,
+					   uint8_t phase)
 {
 	uint32_t word = 0;
 	uint8_t bit_mask;
 	uint8_t advancement;
 
 	assert(word_position < 8);
+
+	word_position = word_position | (phase << 3);
 
 	switch(mode)
 	{
@@ -67,8 +70,8 @@ uint32_t get_flex_word(const uint8_t* payload, uint8_t word_position, flex_mode_
 	return word;
 }
 
-// TODO: we need to support phase A, B, C, D. Right now we just grab phase A.
-void convert_to_blocks(const uint8_t* payload, size_t len, flex_mode_t mode, flex_frame_t* frame)
+void convert_to_blocks(const uint8_t* payload, size_t len, flex_mode_t mode, flex_frame_t* frame,
+					   uint8_t phase)
 {
 	assert(len >= (11 * 8 * 4));
 	unsigned bytes_per_block;
@@ -78,15 +81,18 @@ void convert_to_blocks(const uint8_t* payload, size_t len, flex_mode_t mode, fle
 		case FLEX_MODE_2FSK_1600BPS:
 			debug_printf("Converting to blocks for 1600bps\n");
 			bytes_per_block = BYTES_TO_ADVANCE_PER_BLOCK_1600BPS;
+			assert(phase < 1); // 2-FSK 1600bps only has one phase per frame
 			break;
 		case FLEX_MODE_2FSK_3200BPS:
 		case FLEX_MODE_4FSK_3200BPS:
-			debug_printf("Converting to blocks for 3200bps\n");
+			debug_printf("Converting to blocks for 3200bps, phase: %d\n", phase);
 			bytes_per_block = BYTES_TO_ADVANCE_PER_BLOCK_3200BPS;
+			assert(phase < 2); // 3200bps modes have two phases per frame
 			break;
 		case FLEX_MODE_4FSK_6400BPS:
-			debug_printf("Converting to blocks for 6400bps\n");
+			debug_printf("Converting to blocks for 6400bps, phase: %d\n", phase);
 			bytes_per_block = BYTES_TO_ADVANCE_PER_BLOCK_6400BPS;
+			assert(phase < 4); // 6400bps mode has four phases per frame
 			break;
 		default:
 			assert(0);
@@ -97,8 +103,8 @@ void convert_to_blocks(const uint8_t* payload, size_t len, flex_mode_t mode, fle
 	{
 		for(int word_counter = 0; word_counter < 8; word_counter++)
 		{
-			frame->blocks[block_counter].word[word_counter] =
-				get_flex_word(&(payload[block_counter * bytes_per_block]), word_counter, mode);
+			frame->blocks[block_counter].word[word_counter] = get_flex_word(
+				&(payload[block_counter * bytes_per_block]), word_counter, mode, phase);
 		}
 	}
 }
