@@ -8,4 +8,6 @@
 /// Alphanumeric message to A123455555
 extern const uint8_t fsk2_3200_alpha[FLEX_WORKING_PAYLOAD_SIZE];
 
+extern const uint8_t fsk2_3200_short_addr_phase_b[FLEX_WORKING_PAYLOAD_SIZE];
+
 #endif
