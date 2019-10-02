@@ -38,6 +38,8 @@ static void fsk2_1600_sync_test(void** state)
 {
 	flex_state_t current_state = FLEX_STATE_WAIT_FOR_RX;
 	memcpy(working_raw_payload, fsk_sync_2fsk_1600bps, FLEX_SYNC_PAYLOAD_SIZE);
+
+	initial_rx_handler(&payload, working_raw_payload, FLEX_SYNC_PAYLOAD_SIZE);
 }
 
 static void fsk2_3200_sync_test(void** state)

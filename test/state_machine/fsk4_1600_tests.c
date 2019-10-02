@@ -53,12 +53,22 @@ static void fsk4_1600_test(void** state)
 	assert_int_equal(payload.frame.biw.vector_start, 3);
 }
 
+static void fsk4_biw_test(void** state)
+{
+	flex_state_t current_state = FLEX_STATE_2FSK_RX;
+
+	memcpy(working_raw_payload, fsk2_3200_alpha, FLEX_WORKING_PAYLOAD_SIZE);
+
+	process_biw(0xD57117D1, &payload.frame);
+}
+
 #pragma mark - Public Functions -
 
 int state_machine_fsk4_1600_tests(void)
 {
 	const struct CMUnitTest fsk4_1600_test_list[] = {
 		cmocka_unit_test_setup_teardown(fsk4_1600_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_biw_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(fsk4_1600_test_list, NULL, NULL);
