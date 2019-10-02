@@ -18,8 +18,6 @@
  * Prototypes *
  *************/
 
-static flex_state_t initial_rx_handler(flex_payload_t* flex_payload, const uint8_t* payload,
-									   size_t len);
 static flex_state_t rx_fsk_handler(flex_payload_t* flex_payload, const uint8_t* payload,
 								   size_t len);
 
@@ -54,6 +52,7 @@ flex_state_t initial_rx_handler(flex_payload_t* flex_payload, const uint8_t* pay
 
 		if(next_state != FLEX_STATE_WAIT_FOR_RX)
 		{
+			debug_printf("FIW Raw, unswapped: 0x%x\n", *(uint32_t*)(&payload[4]));
 			next_state = process_fiw(SWAP_ENDIAN_32(*(uint32_t*)(&payload[4])),
 									 &flex_payload->frame, next_state);
 		}
@@ -89,7 +88,7 @@ flex_state_t rx_fsk_handler(flex_payload_t* flex_payload, const uint8_t* payload
 		debug_printf("Invalid sync C value: 0x%x, expected: 0x%x\n", sync_c_hdr_swapped,
 					 (uint16_t)~FLEX_SYNC_C);
 		debug_printf("Payload:\n");
-		for(unsigned i = 0; i < len + offset; i++)
+		for(unsigned i = 0; i < len; i++)
 		{
 			debug_printf("0x%02x, ", payload[i]);
 		}

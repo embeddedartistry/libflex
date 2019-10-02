@@ -8,6 +8,7 @@
 #include "ax/ax_params.h"
 #include "ax/ax_reg.h"
 #include "ax/ax_reg_values.h"
+#include "bque.h"
 #include "flex_defs.h"
 #include "flex_state_machine.h"
 #include "hal/am_hal_gpio.h"
@@ -17,6 +18,8 @@
 #include "wsf_types.h"
 #include <assert.h>
 #include <string.h>
+
+extern config_t config;
 
 /**************
  * Definitions *
@@ -38,8 +41,6 @@
 #endif
 
 #define XTAL_FREQUENCY_HZ 16369000
-#define RADIO0_FREQUENCY_HZ 929612500
-#define RADIO1_FREQUENCY_HZ 152600000
 
 #define MANTISSA_3_5_TO_AX_VAL(value) ((value & 0x1f) << ((value >> 5) & 0x7))
 #define MANTISSA_4_4_TO_AX_VAL(value) (((value >> 4) & 0xf) << (value & 0xf))
@@ -490,7 +491,7 @@ void radio0_configure()
 	radio0_config.clock_source = AX_CLOCK_SOURCE_TCXO;
 	radio0_config.f_xtal = XTAL_FREQUENCY_HZ;
 	radio0_config.load_capacitance = 0; // AXSEMI Example sets this to 0
-	radio0_config.synthesiser.A.frequency = RADIO0_FREQUENCY_HZ;
+	radio0_config.synthesiser.A.frequency = config.uhf_frequency;
 	radio0_config.synthesiser.A.rfdiv = AX_RFDIV_0;
 	radio0_config.synthesiser.vco_type = AX_VCO_INTERNAL;
 	radio0_config.synthesiser.params.loop =
@@ -519,7 +520,7 @@ void radio1_configure()
 	radio1_config.clock_source = AX_CLOCK_SOURCE_TCXO;
 	radio1_config.f_xtal = XTAL_FREQUENCY_HZ;
 	radio1_config.load_capacitance = 0; // AXSEMI Example sets this to 0
-	radio1_config.synthesiser.A.frequency = RADIO1_FREQUENCY_HZ;
+	radio1_config.synthesiser.A.frequency = config.vhf_frequency;
 	radio1_config.synthesiser.A.rfdiv = AX_RFDIV_0;
 	radio1_config.synthesiser.vco_type = AX_VCO_INTERNAL_EXTERNAL_INDUCTOR;
 	radio1_config.synthesiser.params.loop =

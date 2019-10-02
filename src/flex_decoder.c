@@ -38,8 +38,9 @@ static addr_filter_func_t filter_func_ = NULL;
 
 void enqueue_message(flex_parsed_msg_t* msg, uint8_t id)
 {
-	debug_printf("[To: %d] [@: %d] (fmt: %d) (len: %d), radio: %d\n", msg->addr, msg->timestamp,
-				 msg->format, msg->length, id);
+	debug_printf("[To: %u] [@: %d/%d/%d %d:%d:%d] (fmt: %d) (len: %d)\n", msg->addr,
+				 msg->timestamp.year, msg->timestamp.month, msg->timestamp.day, msg->timestamp.hour,
+				 msg->timestamp.minute, msg->timestamp.second, msg->format, msg->length);
 	if(msg->format != FLEX_FORMAT_BINARY)
 	{
 		debug_printf("Message: %s\n", msg->buffer);

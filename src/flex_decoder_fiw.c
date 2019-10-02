@@ -15,7 +15,7 @@
 #endif
 
 // Debug FIW decoding
-//#define DEBUG_FIW
+#define DEBUG_FIW
 
 /******************
  * Implementations *
@@ -23,6 +23,7 @@
 
 flex_state_t process_fiw(uint32_t fiw_raw, flex_frame_t* frame, flex_state_t next_state)
 {
+	debug_printf("FIW Raw: 0x%x\n", fiw_raw);
 	// Make sure this is valid BCH
 	bool valid_bch = validateBCH(fiw_raw);
 	if(!valid_bch)
