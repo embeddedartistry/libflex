@@ -89,6 +89,8 @@ typedef enum
  * Function Pointers *
  ********************/
 
+/// Optional user-supplied step for filtering incoming addresses.
+/// @returns true if address should be accepted, false if it should be rejected.
 typedef bool (*addr_filter_func_t)(uint32_t /*address */);
 typedef bool (*timestamp_func_t)(pager_time_t* /*pager_time*/);
 typedef uint8_t (*enqueue_func_t)(uint8_t /*radio id*/, uint32_t /* address */,

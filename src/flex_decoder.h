@@ -80,6 +80,10 @@ void parse_for_additional_biws(flex_frame_t* frame);
  */
 void register_timestamp_function(timestamp_func_t func);
 void register_enqueue_func(enqueue_func_t func);
+
+/// Register an implementation for the optional address filtering function.
+/// @param func The function to call when filtering incoming addresses.
+/// 	@note To clear the function, pass NULL.
 void register_addr_filter_func(addr_filter_func_t func);
 
 /*
