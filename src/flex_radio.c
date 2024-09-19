@@ -35,7 +35,7 @@ extern config_t config;
 
 #define DEBUG
 #ifdef DEBUG
-#define debug_printf am_util_stdio_printf
+#define debug_printf printf
 #else
 #define debug_printf(...)
 #endif
