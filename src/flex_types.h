@@ -92,7 +92,13 @@ typedef enum
 /// Optional user-supplied step for filtering incoming addresses.
 /// @returns true if address should be accepted, false if it should be rejected.
 typedef bool (*addr_filter_func_t)(uint32_t /*address */);
+
+/// TODO: Document
 typedef bool (*timestamp_func_t)(pager_time_t* /*pager_time*/);
+
+/// Optional user-supplied step for adding the incoming message to a queue for
+/// processing by the application.
+/// TODO: finish documenting
 typedef uint8_t (*enqueue_func_t)(uint8_t /*radio id*/, uint32_t /* address */,
 								  pager_time_t /*timestamp*/, flex_supported_format_e /*format*/,
 								  uint8_t /*length*/, uint8_t* /*message*/);
