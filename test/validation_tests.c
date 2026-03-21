@@ -67,7 +67,7 @@ static void test_validateWord_idle_word(void** state)
 	 * modified.
 	 */
 	uint32_t idle = 0xAAAAAAAA;
-	flex_val_result_t result = validateWord(&idle, TASK_REPAIR_1 | TASK_REPAIR_2);
+	flex_val_result_t result = validateWord(&idle, TASK_REPAIR_BOTH);
 	assert_int_not_equal(result, VALIDATE_FAIL);
 	assert_int_equal(idle, 0xAAAAAAAA);
 }
@@ -76,7 +76,7 @@ static void test_validateWord_valid_bch_word_passes(void** state)
 {
 	/* A BCH-valid word should pass validateWord with any repair task */
 	uint32_t valid_word = recreate_crc(0x55555800);
-	flex_val_result_t result = validateWord(&valid_word, TASK_REPAIR_1 | TASK_REPAIR_2);
+	flex_val_result_t result = validateWord(&valid_word, TASK_REPAIR_BOTH);
 	assert_int_not_equal(result, VALIDATE_FAIL);
 }
 
@@ -92,7 +92,7 @@ static void test_validateWord_no_task_fails_invalid(void** state)
 	{
 		uint32_t word_copy = bad_word;
 		/* With task=0, no repair is attempted */
-		flex_val_result_t result = validateWord(&word_copy, 0);
+		flex_val_result_t result = validateWord(&word_copy, TASK_NONE);
 		assert_int_equal(result, VALIDATE_FAIL);
 	}
 }
@@ -159,7 +159,7 @@ static void test_attempt_repair_no_task_returns_fail(void** state)
 	if(!validateBCH(bad_word))
 	{
 		uint32_t original = bad_word;
-		flex_val_result_t result = attempt_repair(&bad_word, 0);
+		flex_val_result_t result = attempt_repair(&bad_word, TASK_NONE);
 		assert_int_equal(result, VALIDATE_FAIL);
 		/* Word must not be modified */
 		assert_int_equal(bad_word, original);

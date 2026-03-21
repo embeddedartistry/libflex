@@ -78,9 +78,9 @@ static void fsk2_1600_test_payload_numeric_long_addr(void** state)
 
 	/* Address words must be BCH-valid */
 	unsigned addr_start = payload.frame.biw.address_start;
-	assert_int_not_equal(validateWord(getWord(&payload.frame, addr_start), TASK_REPAIR_1 | TASK_REPAIR_2),
+	assert_int_not_equal(validateWord(getWord(&payload.frame, addr_start), TASK_REPAIR_BOTH),
 						 VALIDATE_FAIL);
-	assert_int_not_equal(validateWord(getWord(&payload.frame, addr_start + 1), TASK_REPAIR_1 | TASK_REPAIR_2),
+	assert_int_not_equal(validateWord(getWord(&payload.frame, addr_start + 1), TASK_REPAIR_BOTH),
 						 VALIDATE_FAIL);
 
 	/* Decoded capcode must match the expected long address */

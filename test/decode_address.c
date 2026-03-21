@@ -47,9 +47,9 @@ static void decode_long_address_full_payload(void** state)
 	assert_true(vec_count > 0);
 
 	assert_true(VALIDATE_FAIL != validateWord(getWord(&payload.frame, address_start + 1),
-											  TASK_REPAIR_1 | TASK_REPAIR_2));
+											  TASK_REPAIR_BOTH));
 	assert_true(VALIDATE_FAIL != validateWord(getWord(&payload.frame, address_start),
-											  TASK_REPAIR_1 | TASK_REPAIR_2));
+											  TASK_REPAIR_BOTH));
 
 	assert_int_equal(decodeAddress(&payload.frame, address_start), 123456789);
 }
