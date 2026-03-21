@@ -83,14 +83,12 @@ static void test_count_set_bits_all_ones(void** state)
 	assert_int_equal(count_set_bits(0xFFFFFFFF), 32);
 }
 
-static void test_count_set_bits_single_bit(void** state)
+static void test_count_set_bits_boundary_values(void** state)
 {
+	/* Single bits at low and high ends */
 	assert_int_equal(count_set_bits(0x00000001), 1);
 	assert_int_equal(count_set_bits(0x80000000), 1);
-}
-
-static void test_count_set_bits_nibble(void** state)
-{
+	/* Nibbles at low and high ends */
 	assert_int_equal(count_set_bits(0x0000000F), 4);
 	assert_int_equal(count_set_bits(0xF0000000), 4);
 }
@@ -124,6 +122,10 @@ static void test_count_set_bits_known(void** state)
 
 static void test_reverse_bits_8_macro(void** state)
 {
+	/*
+	 * REVERSE_BITS_8 uses a 64-bit intermediate, so mask to 8 bits to isolate
+	 * the reversed byte.
+	 */
 	/* 0x01 = 0000 0001 -> 1000 0000 = 0x80 */
 	assert_int_equal(REVERSE_BITS_8(0x01) & 0xFF, 0x80);
 	/* 0x80 = 1000 0000 -> 0000 0001 = 0x01 */
@@ -153,8 +155,7 @@ int bits_tests(void)
 		cmocka_unit_test(test_reverse_bits_32_alternating),
 		cmocka_unit_test(test_count_set_bits_zero),
 		cmocka_unit_test(test_count_set_bits_all_ones),
-		cmocka_unit_test(test_count_set_bits_single_bit),
-		cmocka_unit_test(test_count_set_bits_nibble),
+		cmocka_unit_test(test_count_set_bits_boundary_values),
 		cmocka_unit_test(test_count_set_bits_byte),
 		cmocka_unit_test(test_count_set_bits_alternating),
 		cmocka_unit_test(test_count_set_bits_known),

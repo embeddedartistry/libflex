@@ -62,6 +62,32 @@ static bool run_1600_decode_pipeline(void)
 	return process_biw(biw_raw, &payload.frame);
 }
 
+/**
+ * Helper: assert BIW fields match the expected layout for numeric/phone messages
+ * (priority=2, vector_start=3, address_start=1, carry_on=0, eob_info=0).
+ */
+static void assert_numeric_biw(void)
+{
+	assert_int_equal(payload.frame.biw.priority, 2);
+	assert_int_equal(payload.frame.biw.carry_on, 0);
+	assert_int_equal(payload.frame.biw.eob_info, 0);
+	assert_int_equal(payload.frame.biw.address_start, 1);
+	assert_int_equal(payload.frame.biw.vector_start, 3);
+}
+
+/**
+ * Helper: assert BIW fields match the expected layout for tone/alphanumeric messages
+ * (priority=1, vector_start=2, address_start=1, carry_on=0, eob_info=0).
+ */
+static void assert_tone_alpha_biw(void)
+{
+	assert_int_equal(payload.frame.biw.priority, 1);
+	assert_int_equal(payload.frame.biw.carry_on, 0);
+	assert_int_equal(payload.frame.biw.eob_info, 0);
+	assert_int_equal(payload.frame.biw.address_start, 1);
+	assert_int_equal(payload.frame.biw.vector_start, 2);
+}
+
 static void fsk2_1600_test_payload_numeric_long_addr(void** state)
 {
 	memcpy(working_raw_payload, fsk2_1600_numeric, FLEX_WORKING_PAYLOAD_SIZE);
@@ -69,19 +95,14 @@ static void fsk2_1600_test_payload_numeric_long_addr(void** state)
 	bool result = run_1600_decode_pipeline();
 	assert_true(result);
 
-	/* Verify BIW fields match known values for this payload */
-	assert_int_equal(payload.frame.biw.priority, 2);
-	assert_int_equal(payload.frame.biw.carry_on, 0);
-	assert_int_equal(payload.frame.biw.eob_info, 0);
-	assert_int_equal(payload.frame.biw.address_start, 1);
-	assert_int_equal(payload.frame.biw.vector_start, 3);
+	assert_numeric_biw();
 
 	/* Address words must be BCH-valid */
 	unsigned addr_start = payload.frame.biw.address_start;
-	assert_int_not_equal(validateWord(getWord(&payload.frame, addr_start), TASK_REPAIR_BOTH),
-						 VALIDATE_FAIL);
-	assert_int_not_equal(validateWord(getWord(&payload.frame, addr_start + 1), TASK_REPAIR_BOTH),
-						 VALIDATE_FAIL);
+	assert_true(validateWord(getWord(&payload.frame, addr_start), TASK_REPAIR_BOTH) !=
+				VALIDATE_FAIL);
+	assert_true(validateWord(getWord(&payload.frame, addr_start + 1), TASK_REPAIR_BOTH) !=
+				VALIDATE_FAIL);
 
 	/* Decoded capcode must match the expected long address */
 	uint32_t address = decodeAddress(&payload.frame, addr_start);
@@ -96,16 +117,11 @@ static void fsk2_1600_test_payload_numeric_short_addr(void** state)
 	bool result = run_1600_decode_pipeline();
 	assert_true(result);
 
-	/* Verify BIW fields */
-	assert_int_equal(payload.frame.biw.priority, 2);
-	assert_int_equal(payload.frame.biw.carry_on, 0);
-	assert_int_equal(payload.frame.biw.eob_info, 0);
-	assert_int_equal(payload.frame.biw.address_start, 1);
-	assert_int_equal(payload.frame.biw.vector_start, 3);
+	assert_numeric_biw();
 
 	/* Decoded address must be a valid non-zero capcode */
 	uint32_t address = decodeAddress(&payload.frame, payload.frame.biw.address_start);
-	assert_int_not_equal(address, 0);
+	assert_true(address != 0);
 }
 
 static void fsk2_1600_test_payload_phonenum_long_addr(void** state)
@@ -115,16 +131,11 @@ static void fsk2_1600_test_payload_phonenum_long_addr(void** state)
 	bool result = run_1600_decode_pipeline();
 	assert_true(result);
 
-	/* Verify BIW fields */
-	assert_int_equal(payload.frame.biw.priority, 2);
-	assert_int_equal(payload.frame.biw.carry_on, 0);
-	assert_int_equal(payload.frame.biw.eob_info, 0);
-	assert_int_equal(payload.frame.biw.address_start, 1);
-	assert_int_equal(payload.frame.biw.vector_start, 3);
+	assert_numeric_biw();
 
 	/* This payload targets a long address */
 	uint32_t address = decodeAddress(&payload.frame, payload.frame.biw.address_start);
-	assert_int_not_equal(address, 0);
+	assert_true(address != 0);
 	assert_true(isAddressLong(address));
 }
 
@@ -135,16 +146,11 @@ static void fsk2_1600_test_payload_phonenum_short_addr(void** state)
 	bool result = run_1600_decode_pipeline();
 	assert_true(result);
 
-	/* Verify BIW fields */
-	assert_int_equal(payload.frame.biw.priority, 2);
-	assert_int_equal(payload.frame.biw.carry_on, 0);
-	assert_int_equal(payload.frame.biw.eob_info, 0);
-	assert_int_equal(payload.frame.biw.address_start, 1);
-	assert_int_equal(payload.frame.biw.vector_start, 3);
+	assert_numeric_biw();
 
 	/* Decoded address must be valid */
 	uint32_t address = decodeAddress(&payload.frame, payload.frame.biw.address_start);
-	assert_int_not_equal(address, 0);
+	assert_true(address != 0);
 }
 
 static void fsk2_1600_test_payload_short_numeric_long_addr(void** state)
@@ -154,16 +160,11 @@ static void fsk2_1600_test_payload_short_numeric_long_addr(void** state)
 	bool result = run_1600_decode_pipeline();
 	assert_true(result);
 
-	/* Verify BIW fields */
-	assert_int_equal(payload.frame.biw.priority, 2);
-	assert_int_equal(payload.frame.biw.carry_on, 0);
-	assert_int_equal(payload.frame.biw.eob_info, 0);
-	assert_int_equal(payload.frame.biw.address_start, 1);
-	assert_int_equal(payload.frame.biw.vector_start, 3);
+	assert_numeric_biw();
 
 	/* This payload targets a long address */
 	uint32_t address = decodeAddress(&payload.frame, payload.frame.biw.address_start);
-	assert_int_not_equal(address, 0);
+	assert_true(address != 0);
 	assert_true(isAddressLong(address));
 }
 
@@ -174,16 +175,12 @@ static void fsk2_1600_test_payload_tone_short_addr(void** state)
 	bool result = run_1600_decode_pipeline();
 	assert_true(result);
 
-	/* Tone messages have a 2-word address field starting at block 1 */
-	assert_int_equal(payload.frame.biw.priority, 1);
-	assert_int_equal(payload.frame.biw.carry_on, 0);
-	assert_int_equal(payload.frame.biw.eob_info, 0);
-	assert_int_equal(payload.frame.biw.address_start, 1);
-	assert_int_equal(payload.frame.biw.vector_start, 2);
+	/* Tone messages have vector_start=2 and priority=1 */
+	assert_tone_alpha_biw();
 
 	/* Decoded address must be valid */
 	uint32_t address = decodeAddress(&payload.frame, payload.frame.biw.address_start);
-	assert_int_not_equal(address, 0);
+	assert_true(address != 0);
 }
 
 static void fsk2_1600_test_payload_alphanumeric_andrews_equipment(void** state)
@@ -194,32 +191,12 @@ static void fsk2_1600_test_payload_alphanumeric_andrews_equipment(void** state)
 	bool result = run_1600_decode_pipeline();
 	assert_true(result);
 
-	/* Alphanumeric messages have vector_start=2 */
-	assert_int_equal(payload.frame.biw.priority, 1);
-	assert_int_equal(payload.frame.biw.carry_on, 0);
-	assert_int_equal(payload.frame.biw.eob_info, 0);
-	assert_int_equal(payload.frame.biw.address_start, 1);
-	assert_int_equal(payload.frame.biw.vector_start, 2);
+	/* Alphanumeric messages have vector_start=2 and priority=1 */
+	assert_tone_alpha_biw();
 
 	/* Decoded address must be valid */
 	uint32_t address = decodeAddress(&payload.frame, payload.frame.biw.address_start);
-	assert_int_not_equal(address, 0);
-}
-
-static void fsk2_1600_test_vec_count_positive(void** state)
-{
-	/*
-	 * For any valid FLEX frame the number of vectors must be positive
-	 * (there is at least one message per frame).
-	 */
-	memcpy(working_raw_payload, fsk2_1600_numeric, FLEX_WORKING_PAYLOAD_SIZE);
-
-	bool result = run_1600_decode_pipeline();
-	assert_true(result);
-
-	int vec_count =
-		(int)(payload.frame.biw.vector_start - payload.frame.biw.eob_info) - 1;
-	assert_true(vec_count > 0);
+	assert_true(address != 0);
 }
 
 #pragma mark - Public Functions -
@@ -241,8 +218,6 @@ int fsk2_1600_tests(void)
 										testTeardown),
 		cmocka_unit_test_setup_teardown(fsk2_1600_test_payload_alphanumeric_andrews_equipment,
 										testSetup, testTeardown),
-		cmocka_unit_test_setup_teardown(fsk2_1600_test_vec_count_positive, testSetup,
-										testTeardown),
 	};
 
 	return cmocka_run_group_tests(fsk2_1600_test_list, NULL, NULL);

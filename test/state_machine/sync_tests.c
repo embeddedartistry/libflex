@@ -64,6 +64,7 @@ int state_machine_sync_tests(void)
 {
 	const struct CMUnitTest sync_test_list[] = {
 		cmocka_unit_test_setup_teardown(fsk2_1600_sync_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk2_3200_sync_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(sync_test_list, NULL, NULL);

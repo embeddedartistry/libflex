@@ -26,7 +26,7 @@ static void test_recreate_crc_preserves_data_bits(void** state)
 	/* The upper 21 bits (data) should be unchanged after recreate_crc */
 	uint32_t payload_bits = 0xABCDE800;
 	uint32_t valid_word = recreate_crc(payload_bits);
-	assert_int_equal(valid_word & 0xFFFFF800, payload_bits & 0xFFFFF800);
+	assert_int_equal(valid_word >> 11, payload_bits >> 11);
 }
 
 static void test_recreate_crc_all_zeros(void** state)
@@ -72,14 +72,6 @@ static void test_validateWord_idle_word(void** state)
 	assert_int_equal(idle, 0xAAAAAAAA);
 }
 
-static void test_validateWord_valid_bch_word_passes(void** state)
-{
-	/* A BCH-valid word should pass validateWord with any repair task */
-	uint32_t valid_word = recreate_crc(0x55555800);
-	flex_val_result_t result = validateWord(&valid_word, TASK_REPAIR_BOTH);
-	assert_int_not_equal(result, VALIDATE_FAIL);
-}
-
 static void test_validateWord_no_task_fails_invalid(void** state)
 {
 	/*
@@ -87,14 +79,8 @@ static void test_validateWord_no_task_fails_invalid(void** state)
 	 * VALIDATE_FAIL. The value 0x00000001 is not a valid BCH codeword.
 	 */
 	uint32_t bad_word = 0x00000001;
-	/* Confirm it's actually invalid first */
-	if(!validateBCH(bad_word))
-	{
-		uint32_t word_copy = bad_word;
-		/* With task=0, no repair is attempted */
-		flex_val_result_t result = validateWord(&word_copy, TASK_NONE);
-		assert_int_equal(result, VALIDATE_FAIL);
-	}
+	flex_val_result_t result = validateWord(&bad_word, TASK_NONE);
+	assert_int_equal(result, VALIDATE_FAIL);
 }
 
 /* Tests for attempt_repair() */
@@ -114,7 +100,7 @@ static void test_attempt_repair_single_bit_corrects(void** state)
 	assert_false(validateBCH(corrupted));
 
 	flex_val_result_t result = attempt_repair(&corrupted, TASK_REPAIR_1);
-	assert_int_not_equal(result, VALIDATE_FAIL);
+	assert_int_equal(result, VALIDATE_REPAIRED_1);
 	assert_true(validateBCH(corrupted));
 }
 
@@ -153,29 +139,14 @@ static void test_attempt_repair_no_task_returns_fail(void** state)
 {
 	/*
 	 * With no repair tasks, attempt_repair should immediately return
-	 * VALIDATE_FAIL without modifying the word.
+	 * VALIDATE_FAIL without modifying the word. 0x00000001 is not a valid
+	 * BCH codeword.
 	 */
 	uint32_t bad_word = 0x00000001;
-	if(!validateBCH(bad_word))
-	{
-		uint32_t original = bad_word;
-		flex_val_result_t result = attempt_repair(&bad_word, TASK_NONE);
-		assert_int_equal(result, VALIDATE_FAIL);
-		/* Word must not be modified */
-		assert_int_equal(bad_word, original);
-	}
-}
-
-static void test_attempt_repair_task1_only_single_bit(void** state)
-{
-	/* TASK_REPAIR_1 alone should handle single bit errors */
-	uint32_t valid_word = recreate_crc(0xAAAAA800);
-	uint32_t corrupted = valid_word ^ (1u << 20);
-	assert_false(validateBCH(corrupted));
-
-	flex_val_result_t result = attempt_repair(&corrupted, TASK_REPAIR_1);
-	assert_int_not_equal(result, VALIDATE_FAIL);
-	assert_int_equal(result, VALIDATE_REPAIRED_1);
+	uint32_t original = bad_word;
+	flex_val_result_t result = attempt_repair(&bad_word, TASK_NONE);
+	assert_int_equal(result, VALIDATE_FAIL);
+	assert_int_equal(bad_word, original);
 }
 
 #pragma mark - Public Functions -
@@ -189,13 +160,11 @@ int validation_tests(void)
 		cmocka_unit_test(test_recreate_crc_all_ones_payload),
 		cmocka_unit_test(test_validateBCH_multiple_valid_words),
 		cmocka_unit_test(test_validateWord_idle_word),
-		cmocka_unit_test(test_validateWord_valid_bch_word_passes),
 		cmocka_unit_test(test_validateWord_no_task_fails_invalid),
 		cmocka_unit_test(test_attempt_repair_single_bit_corrects),
 		cmocka_unit_test(test_attempt_repair_single_bit_in_data_region),
 		cmocka_unit_test(test_attempt_repair_double_bit_corrects),
 		cmocka_unit_test(test_attempt_repair_no_task_returns_fail),
-		cmocka_unit_test(test_attempt_repair_task1_only_single_bit),
 	};
 
 	return cmocka_run_group_tests(validation_test_list, NULL, NULL);
