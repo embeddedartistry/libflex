@@ -26,4 +26,9 @@ int fsk4_1600_tests(void);
 int fsk4_3200_tests(void);
 int decode_address_tests(void);
 
+// Utility and Validation Tests
+
+int bits_tests(void);
+int validation_tests(void);
+
 #endif // TEST_H_

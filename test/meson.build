@@ -2,6 +2,8 @@
 
 test_files = [
 	'main.c',
+	'bits_tests.c',
+	'validation_tests.c',
 	'decode_address.c',
 	'sync_tests.c',
 	'fsk2_1600_tests.c',

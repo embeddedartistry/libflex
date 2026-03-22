@@ -49,9 +49,14 @@ typedef enum
 
 typedef enum
 {
+	TASK_NONE = 0,
 	TASK_VALIDATE_CHECKSUM = (1 << 0),
 	TASK_REPAIR_1 = (1 << 1),
 	TASK_REPAIR_2 = (1 << 2),
+	/// Combined: validate BCH and attempt two-bit repair
+	TASK_VALIDATE_AND_REPAIR_2 = (TASK_VALIDATE_CHECKSUM | TASK_REPAIR_2),
+	/// Combined: attempt both one-bit and two-bit repair
+	TASK_REPAIR_BOTH = (TASK_REPAIR_1 | TASK_REPAIR_2),
 } flex_val_task_t;
 
 typedef enum
