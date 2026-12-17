@@ -271,7 +271,7 @@ void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_ind
 	unsigned count = 4;
 	unsigned start_offset = 0;
 	unsigned bits_in_curr_word = 21;
-	unsigned char digit;
+	unsigned char digit = 0;
 
 	assert(frame && vec && msg);
 
@@ -460,7 +460,7 @@ void decode_binary_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_inde
 	unsigned __attribute__((unused)) bits_per_symbol = 1;
 	unsigned __attribute__((unused)) signature;
 	unsigned count = 8;
-	unsigned char byte;
+	unsigned char byte = 0;
 
 	assert(frame && vec && msg);
 
