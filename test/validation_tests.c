@@ -4,6 +4,7 @@
  */
 
 #include "flex_decoder.h"
+#include "flex_state_machine.h"
 #include "tests.h"
 #include <string.h>
 
@@ -12,6 +13,15 @@
 #define BIW_PHASE_B 0x68100633
 
 static flex_frame_t frame = {0};
+static unsigned msg_count = 0;
+
+static uint8_t enqueue_msg(uint8_t radio_id, uint32_t address, pager_time_t timestamp,
+						   flex_supported_format_e format, uint8_t length, uint8_t* message)
+{
+	msg_count++;
+
+	return 1;
+}
 
 /**
  * This is run once before one given test
@@ -21,6 +31,9 @@ static int testSetup(void** state)
 	(void)state;
 
 	memset(&frame, 0, sizeof(flex_frame_t));
+	msg_count = 0;
+
+	flex_decoder_register_enqueue_func(enqueue_msg);
 
 	return 0;
 }
@@ -30,6 +43,8 @@ static int testSetup(void** state)
  */
 static int testTeardown(void** state)
 {
+	flex_decoder_register_enqueue_func(NULL);
+
 	return 0;
 }
 
@@ -117,6 +132,18 @@ static void biw_invalid_test(void** state)
 	assert_false(process_biw(0xD57117D1, &frame));
 }
 
+static void biw_no_vectors_test(void** state)
+{
+	// A valid BIW whose vector field starts at the end of the BIW block (no vectors)
+	assert_true(process_biw(0xF5529951, &frame));
+	assert_int_equal(frame.biw.eob_info, 2);
+	assert_int_equal(frame.biw.vector_start, 2);
+
+	find_all_non_instruction_vectors(&frame);
+
+	assert_int_equal(msg_count, 0);
+}
+
 #pragma mark - Public Functions -
 
 int validation_tests(void)
@@ -131,6 +158,7 @@ int validation_tests(void)
 		cmocka_unit_test_setup_teardown(biw_phase_b_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(biw_bit_errors_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(biw_invalid_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(biw_no_vectors_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(validation_test_list, NULL, NULL);

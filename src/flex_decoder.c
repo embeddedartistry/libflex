@@ -76,7 +76,12 @@ void find_all_non_instruction_vectors(flex_frame_t* frame)
 	flex_alpha_msg_header_t hdr;
 	static flex_parsed_msg_t msg; // TODO: find a better solution
 
-	assert(vec_count > 0);
+	// A valid BIW can describe a phase with no vectors, e.g. an idle or noisy phase
+	if(vec_count <= 0)
+	{
+		debug_printf("No vectors in this phase\n");
+		return;
+	}
 
 	for(int counter = 0; counter < vec_count; counter++)
 	{
