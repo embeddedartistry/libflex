@@ -496,9 +496,9 @@ void dfe_compute_coeff(dfe_t* dfe)
 		{
 			x = 1;
 		}
-		x = (1L << (19 + 8)) / x;
-		dfe->dfe_f[0] = (dfe->dfe_f[0] * x) >> 8;
-		dfe->dfe_f[1] = (dfe->dfe_f[1] * x) >> 8;
+		x = (int32_t)((1L << (19 + 8)) / x);
+		dfe->dfe_f[0] = (int16_t)((dfe->dfe_f[0] * x) >> 8);
+		dfe->dfe_f[1] = (int16_t)((dfe->dfe_f[1] * x) >> 8);
 		dfe->dfe_b[1] = (dfe->dfe_b[1] * x) >> 8;
 	}
 

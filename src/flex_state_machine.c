@@ -195,11 +195,11 @@ size_t flex_4fsk_sync(flex_payload_t* flex_payload, uint8_t* payload, size_t len
 	dfe_compute_coeff(&flex_payload->dfe);
 	best_index += 7;
 
-	flex_payload->dfe.sample = sync_decoded[best_index] - flex_payload->dfe.csi[3];
+	flex_payload->dfe.sample = (int16_t)(sync_decoded[best_index] - flex_payload->dfe.csi[3]);
 	best_index++;
 
 	flex_payload->dfe.shift_reg = (uint8_t)~((FLEX_SYNC_C) >> 2);
-	dfe_compute(&flex_payload->dfe, sync_decoded[best_index] - flex_payload->dfe.csi[3]);
+	dfe_compute(&flex_payload->dfe, (int16_t)(sync_decoded[best_index] - flex_payload->dfe.csi[3]));
 	best_index++;
 	flex_payload->dfe.count = 0;
 
@@ -231,7 +231,7 @@ size_t handle_4fsk_rx(flex_payload_t* flex_payload, uint8_t* buffer, size_t rema
 		// rx_payload may not be aligned for int16_t access
 		int16_t value;
 		memcpy(&value, &rx_payload[i * sizeof(value)], sizeof(value));
-		value -= flex_payload->dfe.csi[3];
+		value = (int16_t)(value - flex_payload->dfe.csi[3]);
 		dfe_compute(&flex_payload->dfe, value);
 		if(flex_payload->dfe.count & 0xFC)
 		{

@@ -72,7 +72,7 @@ void find_all_non_instruction_vectors(flex_frame_t* frame)
 {
 	unsigned vector_start = frame->biw.vector_start;
 	unsigned address_start = frame->biw.address_start;
-	int vec_count = (vector_start - frame->biw.eob_info) - 1;
+	int vec_count = (int)vector_start - (int)frame->biw.eob_info - 1;
 	flex_alpha_msg_header_t hdr;
 	static flex_parsed_msg_t msg; // TODO: find a better solution
 
