@@ -238,7 +238,8 @@ void decode_alpha_msg(flex_frame_t* frame, flex_alpha_msg_header_t* hdr, uint8_t
 		for(; byte_count < 3; byte_count++)
 		{
 			char value = REVERSE_BITS_8((uint8_t)(w >> (24 - (7 * byte_count)))) & 0x7F;
-			if(value > 0x1F)
+			// Keep room for the terminating NUL; truncate messages that don't fit
+			if((value > 0x1F) && (msg->length < (MAX_FLEX_MSG_BUF_LEN - 1)))
 			{
 				msg->buffer[msg->length] = value;
 				msg->length++;
@@ -247,10 +248,7 @@ void decode_alpha_msg(flex_frame_t* frame, flex_alpha_msg_header_t* hdr, uint8_t
 		byte_count = 0;
 	}
 
-	if(msg->length < MAX_FLEX_MSG_BUF_LEN)
-	{
-		msg->buffer[msg->length] = 0; // NULL terminate, at least for printing.
-	}
+	msg->buffer[msg->length] = 0; // NULL terminate, at least for printing.
 
 	if(hdr->continued == 0)
 	{

@@ -28,5 +28,6 @@ int fsk4_variant_tests(void);
 int fsk4_dc_tracking_tests(void);
 int decode_address_tests(void);
 int validation_tests(void);
+int message_tests(void);
 
 #endif // TEST_H_

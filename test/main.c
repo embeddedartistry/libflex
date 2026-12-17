@@ -19,6 +19,7 @@ int main(void)
 	overall_result |= state_machine_fsk4_6400_tests();
 	overall_result |= decode_address_tests();
 	overall_result |= validation_tests();
+	overall_result |= message_tests();
 	overall_result |= sync_tests();
 	overall_result |= fsk2_1600_tests();
 	overall_result |= fsk2_3200_tests();

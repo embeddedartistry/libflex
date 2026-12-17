@@ -1,0 +1,113 @@
+/*
+ * Copyright © 2026 Embedded Artistry LLC.
+ * License: MIT. See LICENSE file for details.
+ */
+
+#include "flex_decoder.h"
+#include "tests.h"
+#include <string.h>
+
+static flex_frame_t frame = {0};
+static flex_alpha_msg_header_t hdr = {0};
+
+// The message is followed by a guard region to detect writes past the end of its buffer
+static struct
+{
+	flex_parsed_msg_t msg;
+	uint8_t guard[256];
+} output;
+
+/**
+ * This is run once before one given test
+ */
+static int testSetup(void** state)
+{
+	(void)state;
+
+	memset(&frame, 0, sizeof(flex_frame_t));
+	memset(&hdr, 0, sizeof(flex_alpha_msg_header_t));
+	memset(&output, 0, sizeof(output));
+	memset(output.guard, 0xA5, sizeof(output.guard));
+
+	return 0;
+}
+
+/**
+ * This is run once after one given test
+ */
+static int testTeardown(void** state)
+{
+	return 0;
+}
+
+static uint8_t reverse_8(uint8_t value)
+{
+	uint8_t result = 0;
+
+	for(unsigned i = 0; i < 8; i++)
+	{
+		result = (uint8_t)((result << 1) | ((value >> i) & 1));
+	}
+
+	return result;
+}
+
+// Packs three 7-bit characters into a message word, in the order decode_alpha_msg() reads them
+static uint32_t alpha_word(char c0, char c1, char c2)
+{
+	const char chars[3] = {c0, c1, c2};
+	uint32_t word = 0;
+
+	for(unsigned i = 0; i < 3; i++)
+	{
+		word |= (uint32_t)reverse_8((uint8_t)chars[i]) << (24 - (7 * i));
+	}
+
+	return word;
+}
+
+static void alpha_word_round_trip_test(void** state)
+{
+	*getWord(&frame, 0) = alpha_word('F', 'L', 'X');
+	hdr.fragmentnumber = 0x02; // Not the first fragment, so there is no signature character
+
+	decode_alpha_msg(&frame, &hdr, 0, 1, &output.msg);
+
+	assert_int_equal(output.msg.length, 4);
+	assert_string_equal((const char*)output.msg.buffer, "FLX");
+}
+
+static void alpha_long_message_test(void** state)
+{
+	// 84 message words hold 251 characters after the signature, more than the buffer can hold
+	const uint8_t length = 84;
+	for(unsigned i = 0; i < length; i++)
+	{
+		*getWord(&frame, i) = alpha_word('A', 'B', 'C');
+	}
+	hdr.fragmentnumber = 0x03;
+
+	decode_alpha_msg(&frame, &hdr, 0, length, &output.msg);
+
+	// The message is truncated to fit, including its terminating NUL
+	assert_int_equal(output.msg.length, MAX_FLEX_MSG_BUF_LEN);
+	assert_int_equal(output.msg.buffer[MAX_FLEX_MSG_BUF_LEN - 1], 0);
+	assert_memory_equal(output.msg.buffer, "BCABCABC", 8);
+
+	for(size_t i = 0; i < sizeof(output.guard); i++)
+	{
+		assert_int_equal(output.guard[i], 0xA5);
+	}
+}
+
+#pragma mark - Public Functions -
+
+int message_tests(void)
+{
+	const struct CMUnitTest message_test_list[] = {
+		cmocka_unit_test_setup_teardown(alpha_word_round_trip_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(alpha_long_message_test, testSetup, testTeardown),
+	};
+
+	return cmocka_run_group_tests(message_test_list, NULL, NULL);
+}
