@@ -362,7 +362,7 @@ void decode_numeric_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_ind
 		msg->buffer[msg->length] = 0; // NULL terminate, at least for printing.
 		msg->length++;
 	}
-};
+}
 
 void decode_tone_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_index,
 					 flex_parsed_msg_t* msg)
