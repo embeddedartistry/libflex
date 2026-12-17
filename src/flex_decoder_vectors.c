@@ -3,11 +3,11 @@
 #include <assert.h>
 #include <string.h>
 
-// Debug address decoding statements
-#define DEBUG_ADDRESS
+// Uncomment to debug address decoding
+// #define DEBUG_ADDRESS
 
-// Debug decoding statements
-#define DEBUG_DECODING
+// Uncomment to debug message decoding
+// #define DEBUG_DECODING
 
 static uint8_t getWordValidity(flex_frame_t* frame, uint8_t word);
 
@@ -15,7 +15,6 @@ static uint8_t getWordValidity(flex_frame_t* frame, uint8_t word);
  * Definitions *
  **************/
 
-#define DEBUG
 #ifdef DEBUG
 #include <stdio.h>
 #define debug_printf printf
