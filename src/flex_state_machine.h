@@ -21,7 +21,7 @@ void flex_decoder_register_addr_filter_func(addr_filter_func_t func);
 /// Synchronizes the 4-FSK DFE to the inverted Sync C sequence at the start of payload
 /// (AX5043 soft samples), computes CSI and DFE coefficients, then demodulates the rest of
 /// payload into buffer via handle_4fsk_rx(). payload is modified in place.
-/// @returns the number of bytes written to buffer.
+/// @returns the number of bytes written to buffer, or 0 if no usable C-bar was found.
 size_t flex_4fsk_sync(flex_payload_t* flex_payload, uint8_t* payload, size_t len, uint8_t* buffer,
 					  size_t capacity);
 

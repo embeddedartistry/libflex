@@ -41,6 +41,10 @@ void condition_data_4fsk(uint8_t* payload, size_t len, uint8_t* decoded);
 /// csi[3] the DC offset.
 void csi_compute(int16_t csi[4], const int16_t* p);
 
+/// Checks that the channel state information describes a usable channel. A failed C-bar
+/// sync produces CSI that fails this check.
+bool csi_is_valid(const int16_t csi[4]);
+
 /// Computes the DFE coefficients (dfe_f, dfe_b) from the channel state information
 void dfe_compute_coeff(dfe_t* dfe);
 

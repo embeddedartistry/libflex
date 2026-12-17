@@ -1,5 +1,6 @@
 #include "flex_decoder.h"
 #include <assert.h>
+#include <stdlib.h>
 
 #ifdef DEBUG
 #include <stdio.h>
@@ -409,6 +410,24 @@ void csi_compute(int16_t csi[4], const int16_t* p)
 	csi[3] = t;
 
 	debug_printf("Calculated CSI: %d %d %d %d\n", csi[0], csi[1], csi[2], csi[3]);
+}
+
+bool csi_is_valid(const int16_t csi[4])
+{
+	// The main tap must be large enough for the forward coefficient (2^19 / csi[1]) to fit in
+	// an int16_t
+	if(csi[1] <= ((1 << 19) / INT16_MAX))
+	{
+		return false;
+	}
+
+	// The ISI taps must be smaller than the main tap
+	if((abs(csi[0]) >= csi[1]) || (abs(csi[2]) >= csi[1]))
+	{
+		return false;
+	}
+
+	return true;
 }
 
 /******

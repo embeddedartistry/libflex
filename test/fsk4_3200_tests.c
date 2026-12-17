@@ -228,6 +228,59 @@ static void fsk4_3200_captured_numeric_test(void** state)
 	assert_memory_equal(msg.text, "800 555 1212   ", 16);
 }
 
+static void fsk4_3200_csi_valid_test(void** state)
+{
+	const int16_t clean[4] = {0, 200, 0, 20};
+	const int16_t isi[4] = {-30, 64, -12, 15};
+	const int16_t large_dc[4] = {4, 64, 33, 104};
+	const int16_t small_main_tap[4] = {0, 16, 0, 0};
+	const int16_t negative_main_tap[4] = {0, -200, 0, 0};
+	const int16_t large_pre_cursor[4] = {-111, 55, 143, -20};
+	const int16_t large_post_cursor[4] = {10, 100, -100, 0};
+
+	assert_true(csi_is_valid(clean));
+	assert_true(csi_is_valid(isi));
+	assert_true(csi_is_valid(large_dc));
+	assert_false(csi_is_valid(small_main_tap));
+	assert_false(csi_is_valid(negative_main_tap));
+	assert_false(csi_is_valid(large_pre_cursor));
+	assert_false(csi_is_valid(large_post_cursor));
+}
+
+static void fsk4_3200_no_cbar_test(void** state)
+{
+	// The aligned samples start with block 0, so there is no C-bar to find
+	memcpy(working_raw_payload, fsk4_3200_synthetic_aligned, FSK4_3200_SYNTHETIC_ALIGNED_SIZE);
+
+	size_t len = flex_4fsk_sync(&payload, working_raw_payload, FSK4_3200_SYNTHETIC_ALIGNED_SIZE,
+								&demod_payload[2], FRAME_BYTES);
+
+	assert_int_equal(len, 0);
+}
+
+static void fsk4_3200_corrupted_cbar_test(void** state)
+{
+	memcpy(working_raw_payload, fsk4_3200_synthetic_with_sync, FSK4_3200_SYNTHETIC_WITH_SYNC_SIZE);
+
+	// Move one C-bar symbol from -A to +A
+	uint8_t* sample = &working_raw_payload[(FSK4_3200_SYNTHETIC_C_BAR_START + 4) * 2];
+	int16_t value = (int16_t)((sample[0] << 8) | sample[1]) >> 2;
+	value = (int16_t)(2 * SYNTHETIC_DC_OFFSET - value);
+	sample[0] = (uint8_t)((uint16_t)(value << 2) >> 8);
+	sample[1] = (uint8_t)(value << 2);
+
+	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
+	flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
+				   sizeof(working_raw_payload) - start * 2, &demod_payload[2], FRAME_BYTES);
+
+	flex_state_t current_state = decode_demod_payload();
+
+	// The CSI estimate assumes an error-free C-bar, so the frame is lost, but no page is
+	// falsely received
+	assert_int_equal(current_state, FLEX_STATE_PREPARE_FOR_RX);
+	assert_int_equal(msg.count, 0);
+}
+
 #pragma mark - Public Functions -
 
 int fsk4_3200_tests(void)
@@ -239,6 +292,9 @@ int fsk4_3200_tests(void)
 		cmocka_unit_test_setup_teardown(fsk4_3200_synthetic_decode_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_synthetic_sync_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_captured_numeric_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_csi_valid_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_no_cbar_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_corrupted_cbar_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(fsk4_3200_test_list, NULL, NULL);

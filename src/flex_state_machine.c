@@ -165,6 +165,13 @@ size_t flex_4fsk_sync(flex_payload_t* flex_payload, uint8_t* payload, size_t len
 	// start one symbol later (main tap in csi[1]). On an ideal channel this yields
 	// csi = {0, A, 0, DC}; starting at best_index shifts the main tap into csi[0].
 	csi_compute(flex_payload->dfe.csi, &sync_decoded[best_index + 1]);
+	if(!csi_is_valid(flex_payload->dfe.csi))
+	{
+		debug_printf("Invalid CSI: %d %d %d %d\n", flex_payload->dfe.csi[0],
+					 flex_payload->dfe.csi[1], flex_payload->dfe.csi[2], flex_payload->dfe.csi[3]);
+		return 0;
+	}
+
 	dfe_compute_coeff(&flex_payload->dfe);
 	best_index += 7;
 
