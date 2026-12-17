@@ -303,8 +303,8 @@ static void fsk4_3200_corrupted_cbar_test(void** state)
 	uint8_t* sample = &working_raw_payload[(FSK4_3200_SYNTHETIC_C_BAR_START + 4) * 2];
 	int16_t value = (int16_t)((sample[0] << 8) | sample[1]) >> 2;
 	value = (int16_t)(2 * SYNTHETIC_DC_OFFSET - value);
-	sample[0] = (uint8_t)((uint16_t)(value << 2) >> 8);
-	sample[1] = (uint8_t)(value << 2);
+	sample[0] = (uint8_t)((uint16_t)(value * 4) >> 8);
+	sample[1] = (uint8_t)(value * 4);
 
 	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
 	flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
@@ -331,7 +331,7 @@ static void fsk4_3200_random_frame_test(void** state)
 		i < FSK4_3200_SYNTHETIC_LEAD_IN_SYMBOLS + FSK4_3200_DATA_SYMBOLS; i++)
 	{
 		lcg = lcg * 1103515245 + 12345;
-		uint16_t value = (uint16_t)((levels[(lcg >> 16) & 3] + SYNTHETIC_DC_OFFSET) << 2);
+		uint16_t value = (uint16_t)((levels[(lcg >> 16) & 3] + SYNTHETIC_DC_OFFSET) * 4);
 		working_raw_payload[2 * i] = (uint8_t)(value >> 8);
 		working_raw_payload[2 * i + 1] = (uint8_t)value;
 	}
@@ -374,8 +374,8 @@ static void fsk4_3200_degenerate_input_test(void** state)
 	{
 		int16_t value = (int16_t)((working_raw_payload[i] << 8) | working_raw_payload[i + 1]) >> 2;
 		value = (int16_t)(2 * SYNTHETIC_DC_OFFSET - value);
-		working_raw_payload[i] = (uint8_t)((uint16_t)(value << 2) >> 8);
-		working_raw_payload[i + 1] = (uint8_t)(value << 2);
+		working_raw_payload[i] = (uint8_t)((uint16_t)(value * 4) >> 8);
+		working_raw_payload[i + 1] = (uint8_t)(value * 4);
 	}
 	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
 	memset(&payload, 0, sizeof(flex_payload_t));

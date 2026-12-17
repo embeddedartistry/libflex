@@ -19,25 +19,25 @@ int flex_invc_correlator(const int16_t* p)
 	int x = *p++;
 
 	acc -= x;
-	x <<= 1;
+	x *= 2;
 	acc -= x;
 	x = *p++;
 	acc -= x;
 	x = *p++;
 	acc -= x;
-	x <<= 1;
-	acc -= x;
-	x = *p++;
-	acc += x;
-	x <<= 1;
-	acc += x;
-	x = *p++;
+	x *= 2;
 	acc -= x;
 	x = *p++;
 	acc += x;
+	x *= 2;
+	acc += x;
+	x = *p++;
+	acc -= x;
 	x = *p++;
 	acc += x;
-	x <<= 1;
+	x = *p++;
+	acc += x;
+	x *= 2;
 	acc += x;
 	x = *p;
 	acc += x;
@@ -56,9 +56,7 @@ void condition_data_4fsk(uint8_t* payload, size_t len, uint8_t* decoded)
 
 	do
 	{
-		int16_t x = payload[counter];
-		x <<= 8;
-		x |= payload[counter + 1];
+		int16_t x = (int16_t)(uint16_t)((payload[counter] << 8) | payload[counter + 1]);
 		x >>= 2;
 		*((int16_t*)(&decoded[counter])) = x;
 		counter += 2;
@@ -110,7 +108,7 @@ void csi_compute(int16_t csi[4], const int16_t* p)
 	// Tap 2 Factor -0.072622 (-0.072266 = -1-2^-3-2^-5) [-4736]
 	// Tap 3 Factor -0.134319 (-0.134766 = -2^1-2^-3-2^-5) [-8832]
 	// Tap 4 Factor 0.260283 (0.259766 = 2^2+2^-3+2^-5) [17024]
-	x <<= 2;
+	x *= 4;
 	t = acc[3];
 	t += x;
 	acc[3] = t;
@@ -159,7 +157,7 @@ void csi_compute(int16_t csi[4], const int16_t* p)
 	// Tap 2 Factor -0.102185 (-0.101562 = -2^1+2^-1-2^-3) [-6656]
 	// Tap 3 Factor 0.096401 (0.095703 = 2^1-2^-1+2^-5) [6272]
 	// Tap 4 Factor 0.091902 (0.091797 = 2^1-2^-1-2^-5) [6016]
-	x <<= 1;
+	x *= 2;
 	t = acc[1];
 	t -= x;
 	acc[1] = t;
@@ -207,7 +205,7 @@ void csi_compute(int16_t csi[4], const int16_t* p)
 	// Tap 2 Factor 0.082262 (0.082031 = 1+2^-2+2^-4) [5376]
 	// Tap 3 Factor -0.011568 (-0.011597 = -2^-2+2^-4+2^-9) [-760]
 	// Tap 4 Factor 0.098972 (0.097656 = 2^1-2^-1+2^-4) [6400]
-	x <<= 1;
+	x *= 2;
 	t = acc[3];
 	t += x;
 	acc[3] = t;
@@ -256,7 +254,7 @@ void csi_compute(int16_t csi[4], const int16_t* p)
 	// Tap 2 Factor -0.043702 (-0.042969 = -1+2^-2+2^-4) [-2816]
 	// Tap 3 Factor -0.071979 (-0.072266 = -1-2^-3-2^-5) [-4736]
 	// Tap 4 Factor 0.338046 (0.343750 = 2^3-2^1-2^-1) [22528]
-	x <<= 3;
+	x *= 8;
 	t = acc[3];
 	t += x;
 	acc[3] = t;
@@ -305,7 +303,7 @@ void csi_compute(int16_t csi[4], const int16_t* p)
 	// Tap 2 Factor 0.039203 (0.039185 = 2^-1+2^-3+2^-9) [2568]
 	// Tap 3 Factor 0.123393 (0.123291 = 2^1-2^-5+2^-8) [8080]
 	// Tap 4 Factor 0.027635 (0.027588 = 2^-1-2^-4+2^-8) [1808]
-	x <<= 1;
+	x *= 2;
 	t = acc[2];
 	t += x;
 	acc[2] = t;
@@ -355,7 +353,7 @@ void csi_compute(int16_t csi[4], const int16_t* p)
 	// Tap 2 Factor 0.097044 (0.097656 = 2^1-2^-1+2^-4) [6400]
 	// Tap 3 Factor -0.001928 (-0.001923 = -2^-5+2^-11) [-126]
 	// Tap 4 Factor 0.183162 (0.183594 = 2^2-1-2^-4) [12032]
-	x <<= 2;
+	x *= 4;
 	t = acc[3];
 	t += x;
 	acc[3] = t;
@@ -487,7 +485,7 @@ void dfe_compute_coeff(dfe_t* dfe)
 	}
 
 	// complete dfe->dfe_b table
-	dfe->dfe_b[0] = (dfe->dfe_b[1] << 1) + dfe->dfe_b[1];
+	dfe->dfe_b[0] = 3 * dfe->dfe_b[1];
 	dfe->dfe_b[2] = -dfe->dfe_b[0];
 	dfe->dfe_b[3] = -dfe->dfe_b[1];
 
@@ -499,7 +497,7 @@ void dfe_compute(dfe_t* dfe, int16_t sample)
 	uint8_t dec;
 	int32_t dp = dfe->dfe_b[dfe->shift_reg & 3];
 #if defined(DFE_DCOFFSET)
-	dp += ((int32_t)dfe->offset) << 8;
+	dp += (int32_t)dfe->offset * 256;
 #endif
 	dp += dfe->sample * (int32_t)dfe->dfe_f[0];
 	dfe->sample = sample;
