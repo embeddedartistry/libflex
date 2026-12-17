@@ -439,36 +439,40 @@ bool csi_is_valid(const int16_t csi[4])
 
 void dfe_compute_coeff(dfe_t* dfe)
 {
-	int32_t m00, m10, m11, v0, v1;
+	// 64-bit intermediates: with ISI, the products below exceed 32 bits at typical amplitudes
+	int64_t m00, m10, m11, v0, v1;
 
 	// construct linear equation system to be solved
-	m00 = dfe->csi[1] * (int32_t)dfe->csi[1];
+	m00 = dfe->csi[1] * (int64_t)dfe->csi[1];
 	// add noise estimate (relative to tx deviation)
 	m00 += m00 >> 3;
-	m00 += dfe->csi[2] * (int32_t)dfe->csi[2];
-	m11 = m00 + dfe->csi[0] * (int32_t)dfe->csi[0];
-	m10 = dfe->csi[0] * (int32_t)dfe->csi[1] + dfe->csi[1] * (int32_t)dfe->csi[2];
-	v0 = (int32_t)dfe->csi[1] << 19;
-	v1 = (int32_t)dfe->csi[0] << 19;
+	m00 += dfe->csi[2] * (int64_t)dfe->csi[2];
+	m11 = m00 + dfe->csi[0] * (int64_t)dfe->csi[0];
+	m10 = dfe->csi[0] * (int64_t)dfe->csi[1] + dfe->csi[1] * (int64_t)dfe->csi[2];
+	v0 = (int64_t)dfe->csi[1] * (1 << 19);
+	v1 = (int64_t)dfe->csi[0] * (1 << 19);
 
 	// zero out m01
 	{
-		int32_t x = (m10 << 12) / m11;
+		int64_t x = (m10 * 4096) / m11;
 		m00 -= (m10 * x) >> 12;
 		v0 -= (v1 * x) >> 12;
 	}
 	// compute dfe_f[0] and dfe_b[1], and back substitute into lower eq
-	dfe->dfe_f[0] = v0 / m00;
+	dfe->dfe_f[0] = (int16_t)(v0 / m00);
 	v1 -= dfe->dfe_f[0] * m10;
 	dfe->dfe_b[1] = dfe->dfe_f[0] * (int32_t)dfe->csi[0];
 
 	// compute dfe_f[1]
-	dfe->dfe_f[1] = v1 / m11;
+	dfe->dfe_f[1] = (int16_t)(v1 / m11);
 
 	// compute bias and scale
 	{
 		int32_t x = dfe->csi[1] * (int32_t)dfe->dfe_f[0] + dfe->csi[0] * (int32_t)dfe->dfe_f[1];
-		m10 = x;
+		if(x == 0)
+		{
+			x = 1;
+		}
 		x = (1L << (19 + 8)) / x;
 		dfe->dfe_f[0] = (dfe->dfe_f[0] * x) >> 8;
 		dfe->dfe_f[1] = (dfe->dfe_f[1] * x) >> 8;

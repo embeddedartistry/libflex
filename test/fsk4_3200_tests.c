@@ -100,6 +100,43 @@ static size_t demod_synthetic_aligned(void)
 						  FSK4_3200_SYNTHETIC_ALIGNED_SIZE);
 }
 
+// Builds a noise-free stream (preamble, C-bar, SOURCE_FRAME) through a channel where each sample
+// also picks up a fraction of the previous and next symbols
+static size_t build_isi_stream(int32_t amplitude, int32_t prev_tap_percent,
+							   int32_t next_tap_percent)
+{
+	static const int8_t cbar_levels[8] = {-3, -1, -3, 3, -1, 1, 3, 1};
+	static const int8_t dibit_to_level[4] = {-3, -1, 3, 1};
+	static int8_t levels[FSK4_3200_SYNTHETIC_LEAD_IN_SYMBOLS + FSK4_3200_DATA_SYMBOLS];
+	const size_t count = sizeof(levels);
+
+	for(size_t i = 0; i < FSK4_3200_SYNTHETIC_C_BAR_START; i++)
+	{
+		levels[i] = (i & 1) ? -3 : 3;
+	}
+	memcpy(&levels[FSK4_3200_SYNTHETIC_C_BAR_START], cbar_levels, sizeof(cbar_levels));
+	for(size_t i = 0; i < FSK4_3200_DATA_SYMBOLS; i++)
+	{
+		uint8_t dibit = (SOURCE_FRAME[i / 4] >> (6 - 2 * (i % 4))) & 0x3;
+		levels[FSK4_3200_SYNTHETIC_LEAD_IN_SYMBOLS + i] = dibit_to_level[dibit];
+	}
+
+	for(size_t i = 0; i < count; i++)
+	{
+		int32_t prev = (i > 0) ? levels[i - 1] : 0;
+		int32_t next = (i < count - 1) ? levels[i + 1] : 0;
+		int32_t value = amplitude *
+							(prev_tap_percent * prev + 100 * levels[i] + next_tap_percent * next) /
+							100 +
+						SYNTHETIC_DC_OFFSET;
+		uint16_t raw = (uint16_t)(value * 4);
+		working_raw_payload[2 * i] = (uint8_t)(raw >> 8);
+		working_raw_payload[2 * i + 1] = (uint8_t)raw;
+	}
+
+	return (count + 1) * 2;
+}
+
 static void fsk4_3200_condition_data_test(void** state)
 {
 	uint8_t raw[6] = {0x03, 0x20, 0xfc, 0xe0, 0x00, 0x04};
@@ -347,6 +384,32 @@ static void fsk4_3200_degenerate_input_test(void** state)
 	assert_int_equal(demod_len, 0);
 }
 
+static void fsk4_3200_isi_test(void** state)
+{
+	static const int32_t channels[][3] = {
+		// amplitude, previous symbol tap (%), next symbol tap (%)
+		{180, 0, 0}, {180, 20, 0}, {180, 0, 30}, {180, 40, 40}, {900, 20, 0}, {900, 40, 40},
+	};
+
+	for(size_t i = 0; i < sizeof(channels) / sizeof(channels[0]); i++)
+	{
+		memset(&payload, 0, sizeof(flex_payload_t));
+		memset(working_raw_payload, 0, sizeof(working_raw_payload));
+		memset(&demod_payload[2], 0, FRAME_BYTES);
+
+		size_t len = build_isi_stream(channels[i][0], channels[i][1], channels[i][2]);
+		const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
+		size_t demod_len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
+										  len - start * 2, &demod_payload[2], FRAME_BYTES);
+
+		print_message("amplitude %d, taps %d%%/%d%%: csi %d %d %d %d\n", channels[i][0],
+					  channels[i][1], channels[i][2], payload.dfe.csi[0], payload.dfe.csi[1],
+					  payload.dfe.csi[2], payload.dfe.csi[3]);
+		assert_int_equal(demod_len, FRAME_BYTES);
+		assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+	}
+}
+
 #pragma mark - Public Functions -
 
 int fsk4_3200_tests(void)
@@ -363,6 +426,7 @@ int fsk4_3200_tests(void)
 		cmocka_unit_test_setup_teardown(fsk4_3200_corrupted_cbar_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_random_frame_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_degenerate_input_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_isi_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(fsk4_3200_test_list, NULL, NULL);
