@@ -6,7 +6,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define REVERSE_BITS_8(x) (((x * 0x80200802ULL) & 0x0884422110ULL) * 0x0101010101ULL >> 32)
+/// Reverses the bit order of the low 8 bits of x
+#define REVERSE_BITS_8(x)                                                                        \
+	((uint8_t)((((uint64_t)(uint8_t)(x) * 0x80200802ULL) & 0x0884422110ULL) * 0x0101010101ULL >> \
+			   32))
 #define SWAP_ENDIAN_16(x) ((x >> 8) & 0xff) | ((x & 0xff) << 8)
 #define SWAP_ENDIAN_32(x) \
 	(((x >> 24) & 0xff) | ((x << 8) & 0xff0000) | ((x >> 8) & 0xff00) | ((x << 24) & 0xff000000))

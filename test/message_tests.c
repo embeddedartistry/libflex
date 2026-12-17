@@ -100,6 +100,26 @@ static void alpha_long_message_test(void** state)
 	}
 }
 
+static void reverse_bits_8_test(void** state)
+{
+	for(unsigned value = 0; value < 256; value++)
+	{
+		assert_int_equal(REVERSE_BITS_8(value), reverse_8((uint8_t)value));
+	}
+
+	// Only the low 8 bits are reversed
+	assert_int_equal(REVERSE_BITS_8(0x12345601UL), 0x80);
+	assert_int_equal(REVERSE_BITS_8(0x1FFUL), 0xFF);
+}
+
+static void alpha_header_fragment_check_test(void** state)
+{
+	// The fragment check is k0-k7 from the top byte and k8-k9 from the next
+	flex_alpha_msg_header_t parsed = decode_alpha_header(0x5AC1FFFF, 0);
+
+	assert_int_equal(parsed.fragmentcheck, 0x35A);
+}
+
 #pragma mark - Public Functions -
 
 int message_tests(void)
@@ -107,6 +127,8 @@ int message_tests(void)
 	const struct CMUnitTest message_test_list[] = {
 		cmocka_unit_test_setup_teardown(alpha_word_round_trip_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(alpha_long_message_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(reverse_bits_8_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(alpha_header_fragment_check_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(message_test_list, NULL, NULL);
