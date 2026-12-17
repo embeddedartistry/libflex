@@ -14,15 +14,14 @@
 int state_machine_sync_tests(void);
 int state_machine_fsk2_1600_tests(void);
 int state_machine_fsk2_3200_tests(void);
-int state_machine_fsk4_1600_tests(void);
 int state_machine_fsk4_3200_tests(void);
+int state_machine_fsk4_6400_tests(void);
 
 // Decoding Tests
 
 int sync_tests(void);
 int fsk2_1600_tests(void);
 int fsk2_3200_tests(void);
-int fsk4_1600_tests(void);
 int fsk4_3200_tests(void);
 int fsk4_sync_tests(void);
 int fsk4_variant_tests(void);
