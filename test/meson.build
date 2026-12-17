@@ -18,6 +18,8 @@ test_files = [
 	'data/fsk_sync.c',
 	'data/fsk4_demod.c',
 	'data/fsk4_3200_raw_softbits.c',
+	'data/fsk4_3200_synthetic.c',
+	'data/fsk4_3200_captured.c',
 ]
 
 

@@ -3,11 +3,44 @@
  * License: MIT. See LICENSE file for details.
  */
 
-#include "data/fsk4_demod.h"
+#include "data/fsk2_3200.h"
+#include "data/fsk4_3200_captured.h"
+#include "data/fsk4_3200_synthetic.h"
 #include "flex_decoder.h"
 #include "flex_state_machine.h"
 #include "tests.h"
 #include <string.h>
+
+// Skip the sync B byte and C-bar to get the frame that fsk4_3200_synthetic was modulated from
+#define SOURCE_FRAME (&fsk2_3200_alpha[3])
+#define FRAME_BYTES 704
+#define SYNTHETIC_AMPLITUDE 200
+#define SYNTHETIC_DC_OFFSET 20
+
+static flex_payload_t payload = {0};
+static uint8_t working_raw_payload[FSK4_3200_SYNTHETIC_WITH_SYNC_SIZE + 2] = {0};
+static uint8_t demod_payload[2 + FRAME_BYTES] = {0};
+
+static struct
+{
+	unsigned count;
+	uint32_t addr;
+	flex_supported_format_e format;
+	uint8_t length;
+	char text[MAX_FLEX_MSG_BUF_LEN];
+} msg;
+
+static uint8_t enqueue_msg(uint8_t radio_id, uint32_t address, pager_time_t timestamp,
+						   flex_supported_format_e format, uint8_t length, uint8_t* message)
+{
+	msg.count++;
+	msg.addr = address;
+	msg.format = format;
+	msg.length = length;
+	memcpy(msg.text, message, length < sizeof(msg.text) ? length : sizeof(msg.text));
+
+	return 1;
+}
 
 /**
  * This is run once before one given test
@@ -15,6 +48,17 @@
 static int testSetup(void** state)
 {
 	(void)state;
+
+	memset(&payload, 0, sizeof(flex_payload_t));
+	memset(&msg, 0, sizeof(msg));
+	memset(working_raw_payload, 0, sizeof(working_raw_payload));
+	memset(demod_payload, 0, sizeof(demod_payload));
+
+	// rx_fsk_handler() expects the demodulated frame to start with C-bar
+	demod_payload[0] = 0x12;
+	demod_payload[1] = 0x7b;
+
+	flex_decoder_register_enqueue_func(enqueue_msg);
 
 	return 0;
 }
@@ -24,22 +68,177 @@ static int testSetup(void** state)
  */
 static int testTeardown(void** state)
 {
+	flex_decoder_register_enqueue_func(NULL);
+
 	return 0;
 }
 
-static void fsk4_3200_full_preamble_demod_test(void** state) {}
+static flex_state_t decode_demod_payload(void)
+{
+	memset(&payload, 0, sizeof(flex_payload_t));
+	payload.mode = FLEX_MODE_4FSK_3200BPS;
 
-static void fsk4_3200_focused_preamble_demod_test(void** state) {}
+	return interpret_message(FLEX_STATE_4FSK_RX, &payload, demod_payload, sizeof(demod_payload));
+}
+
+// Demodulates fsk4_3200_synthetic_aligned with the known channel parameters
+static size_t demod_synthetic_aligned(void)
+{
+	// The DFE decides each symbol one sample late, so the trailing zero sample is included
+	memcpy(working_raw_payload, fsk4_3200_synthetic_aligned, FSK4_3200_SYNTHETIC_ALIGNED_SIZE);
+
+	payload.dfe.csi[1] = SYNTHETIC_AMPLITUDE;
+	payload.dfe.csi[3] = SYNTHETIC_DC_OFFSET;
+	dfe_compute_coeff(&payload.dfe);
+
+	int16_t first;
+	condition_data_4fsk(working_raw_payload, 2, (uint8_t*)&first);
+	payload.dfe.sample = first - payload.dfe.csi[3];
+	payload.dfe.count = 0;
+
+	return handle_4fsk_rx(&payload, &demod_payload[2], FRAME_BYTES, &working_raw_payload[2],
+						  FSK4_3200_SYNTHETIC_ALIGNED_SIZE);
+}
+
+static void fsk4_3200_condition_data_test(void** state)
+{
+	uint8_t raw[6] = {0x03, 0x20, 0xfc, 0xe0, 0x00, 0x04};
+	int16_t conditioned[3];
+
+	condition_data_4fsk(raw, sizeof(raw), (uint8_t*)conditioned);
+
+	assert_int_equal(conditioned[0], 200);
+	assert_int_equal(conditioned[1], -200);
+	assert_int_equal(conditioned[2], 1);
+}
+
+static void fsk4_3200_dfe_coeff_test(void** state)
+{
+	payload.dfe.csi[1] = SYNTHETIC_AMPLITUDE;
+
+	dfe_compute_coeff(&payload.dfe);
+
+	// With no ISI, there is a single forward tap and no feedback
+	assert_int_equal(payload.dfe.dfe_f[0], (1 << 19) / SYNTHETIC_AMPLITUDE);
+	assert_int_equal(payload.dfe.dfe_f[1], 0);
+	for(int i = 0; i < 4; i++)
+	{
+		assert_int_equal(payload.dfe.dfe_b[i], 0);
+	}
+}
+
+static void fsk4_3200_synthetic_demod_test(void** state)
+{
+	assert_int_equal(demod_synthetic_aligned(), FRAME_BYTES);
+	assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+}
+
+static void fsk4_3200_synthetic_decode_test(void** state)
+{
+	assert_int_equal(demod_synthetic_aligned(), FRAME_BYTES);
+
+	flex_state_t current_state = decode_demod_payload();
+
+	assert_int_equal(current_state, FLEX_STATE_PREPARE_FOR_RX);
+
+	// Check BIW
+	assert_int_equal(payload.frame.biw.priority, 2);
+	assert_int_equal(payload.frame.biw.carry_on, 0);
+	assert_int_equal(payload.frame.biw.eob_info, 0);
+	assert_int_equal(payload.frame.biw.address_start, 1);
+	assert_int_equal(payload.frame.biw.vector_start, 3);
+
+	// Check message
+	assert_int_equal(msg.count, 1);
+	assert_int_equal(msg.addr, 123455555);
+	assert_int_equal(msg.format, FLEX_FORMAT_ALPHANUMERIC);
+	assert_int_equal(msg.length, 37);
+	assert_string_equal(msg.text, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
+}
+
+static void fsk4_3200_synthetic_sync_test(void** state)
+{
+	// flex_4fsk_sync() searches the first 8 samples for the start of C-bar
+	for(size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 7;
+		start <= FSK4_3200_SYNTHETIC_C_BAR_START; start++)
+	{
+		memset(&payload, 0, sizeof(flex_payload_t));
+		memset(working_raw_payload, 0, sizeof(working_raw_payload));
+		memset(&demod_payload[2], 0, FRAME_BYTES);
+		memcpy(working_raw_payload, fsk4_3200_synthetic_with_sync,
+			   FSK4_3200_SYNTHETIC_WITH_SYNC_SIZE);
+
+		size_t len =
+			flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
+						   sizeof(working_raw_payload) - start * 2, &demod_payload[2], FRAME_BYTES);
+
+		// Check CSI: main tap near the amplitude, small ISI taps, DC near the offset
+		assert_in_range(payload.dfe.csi[1], SYNTHETIC_AMPLITUDE - 10, SYNTHETIC_AMPLITUDE + 10);
+		assert_in_range(payload.dfe.csi[0] + 20, 0, 40);
+		assert_in_range(payload.dfe.csi[2] + 20, 0, 40);
+		assert_in_range(payload.dfe.csi[3], SYNTHETIC_DC_OFFSET - 10, SYNTHETIC_DC_OFFSET + 10);
+
+		assert_int_equal(len, FRAME_BYTES);
+		assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+	}
+}
+
+static void fsk4_3200_captured_numeric_test(void** state)
+{
+	for(size_t i = 0; i < FSK4_3200_CAPTURED_SAMPLES; i++)
+	{
+		working_raw_payload[2 * i] = (uint8_t)(fsk4_3200_captured_softbits[i] >> 8);
+		working_raw_payload[2 * i + 1] = (uint8_t)(fsk4_3200_captured_softbits[i] & 0xFF);
+	}
+
+	// Fill the rest of the frame with idle bits, since the capture ends in block 1
+	memset(&demod_payload[2], 0xAA, FRAME_BYTES);
+
+	const size_t start = FSK4_3200_CAPTURED_C_BAR_START - 4;
+	size_t len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
+								(FSK4_3200_CAPTURED_SAMPLES + 1 - start) * 2, &demod_payload[2],
+								FRAME_BYTES);
+
+	// Check CSI: strong main tap, small ISI taps, positive DC offset
+	assert_in_range(payload.dfe.csi[1], 170, 210);
+	assert_in_range(payload.dfe.csi[0] + 20, 0, 40);
+	assert_in_range(payload.dfe.csi[2] + 20, 0, 40);
+	assert_in_range(payload.dfe.csi[3], 40, 80);
+
+	// 373 data symbols follow C-bar
+	assert_int_equal(len, 93);
+
+	flex_state_t current_state = decode_demod_payload();
+
+	assert_int_equal(current_state, FLEX_STATE_PREPARE_FOR_RX);
+
+	// Every word in block 0 is valid
+	assert_int_equal(payload.frame.blocks[0].checksum, 0xFF);
+
+	// Check BIW
+	assert_int_equal(payload.frame.biw.priority, 2);
+	assert_int_equal(payload.frame.biw.address_start, 1);
+	assert_int_equal(payload.frame.biw.vector_start, 3);
+
+	// Check message
+	assert_int_equal(msg.count, 1);
+	assert_int_equal(msg.addr, 123456789);
+	assert_int_equal(msg.format, FLEX_FORMAT_NUMERIC);
+	assert_int_equal(msg.length, 16);
+	assert_memory_equal(msg.text, "800 555 1212   ", 16);
+}
 
 #pragma mark - Public Functions -
 
 int fsk4_3200_tests(void)
 {
 	const struct CMUnitTest fsk4_3200_test_list[] = {
-		cmocka_unit_test_setup_teardown(fsk4_3200_full_preamble_demod_test, testSetup,
-										testTeardown),
-		cmocka_unit_test_setup_teardown(fsk4_3200_focused_preamble_demod_test, testSetup,
-										testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_condition_data_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_dfe_coeff_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_synthetic_demod_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_synthetic_decode_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_synthetic_sync_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_captured_numeric_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(fsk4_3200_test_list, NULL, NULL);
