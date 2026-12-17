@@ -497,7 +497,19 @@ void dfe_compute(dfe_t* dfe, int16_t sample)
 	dp += dfe->sample * (int32_t)dfe->dfe_f[0];
 	dfe->sample = sample;
 	dp += dfe->sample * (int32_t)dfe->dfe_f[1];
-	dec = dp >> 16;
+	// Saturate before truncating to 8 bits so large samples can't wrap to the opposite level
+	{
+		int32_t level = dp >> 16;
+		if(level < -32)
+		{
+			level = -32;
+		}
+		else if(level > 95)
+		{
+			level = 95;
+		}
+		dec = (uint8_t)level;
+	}
 	{
 		int16_t x = dfe->offset + (dp >> 8);
 		x >>= DFE_DCOFFSET_SHIFT;

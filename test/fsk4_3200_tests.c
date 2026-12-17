@@ -410,6 +410,48 @@ static void fsk4_3200_isi_test(void** state)
 	}
 }
 
+static void fsk4_3200_spike_test(void** state)
+{
+	const int32_t amplitude = 180;
+	size_t len = build_isi_stream(amplitude, 0, 0);
+	bool positive_done = false;
+	bool negative_done = false;
+
+	// Put a large spike on one +3A and one -3A data symbol, keeping its sign. Stay clear of the
+	// samples that the C-bar peak search reads.
+	for(size_t i = FSK4_3200_SYNTHETIC_LEAD_IN_SYMBOLS + 16; !(positive_done && negative_done); i++)
+	{
+		int16_t value =
+			(int16_t)((working_raw_payload[2 * i] << 8) | working_raw_payload[2 * i + 1]) >> 2;
+		int16_t spike = 0;
+
+		if(!positive_done && value > 2 * amplitude)
+		{
+			spike = 20 * amplitude;
+			positive_done = true;
+		}
+		else if(!negative_done && value < -2 * amplitude)
+		{
+			spike = -21 * amplitude;
+			negative_done = true;
+		}
+
+		if(spike)
+		{
+			uint16_t raw = (uint16_t)((spike + SYNTHETIC_DC_OFFSET) * 4);
+			working_raw_payload[2 * i] = (uint8_t)(raw >> 8);
+			working_raw_payload[2 * i + 1] = (uint8_t)raw;
+		}
+	}
+
+	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
+	size_t demod_len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2], len - start * 2,
+									  &demod_payload[2], FRAME_BYTES);
+
+	assert_int_equal(demod_len, FRAME_BYTES);
+	assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+}
+
 #pragma mark - Public Functions -
 
 int fsk4_3200_tests(void)
@@ -427,6 +469,7 @@ int fsk4_3200_tests(void)
 		cmocka_unit_test_setup_teardown(fsk4_3200_random_frame_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_degenerate_input_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_isi_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_spike_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(fsk4_3200_test_list, NULL, NULL);
