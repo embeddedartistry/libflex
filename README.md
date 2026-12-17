@@ -60,7 +60,7 @@ When `DEBUG` is defined, these per-file switches select additional output. They 
 
 | Constant | Value | Defined in | Meaning |
 |---|---|---|---|
-| `MAX_FLEX_MSG_BUF_LEN` | 128 | `flex_types.h` | Size of the decoded message buffer passed to the enqueue callback |
+| `MAX_FLEX_MSG_BUF_LEN` | 128 | `flex_types.h` | Size of the decoded message buffer passed to the enqueue callback. Longer messages are truncated: text messages to 127 characters plus the terminating NUL, binary messages to 128 bytes. |
 | `RX_LENGTH_1600BPS` | 354 | `flex_defs.h` | 2-FSK 1600 bps payload, including C-bar |
 | `RX_LENGTH_3200BPS` | 707 | `flex_defs.h` | 2-FSK 3200 bps payload, including the last sync B byte and C-bar |
 | `RX_LENGTH_6400BPS` | 1408 | `flex_defs.h` | 4-FSK 6400 bps frame, without C-bar |
