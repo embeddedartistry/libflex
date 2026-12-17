@@ -11,6 +11,27 @@
 static flex_payload_t payload = {0};
 static uint8_t working_raw_payload[FLEX_WORKING_PAYLOAD_SIZE] = {0};
 
+static struct
+{
+	unsigned count;
+	uint32_t addr;
+	flex_supported_format_e format;
+	uint8_t length;
+	char text[MAX_FLEX_MSG_BUF_LEN];
+} msg;
+
+static uint8_t enqueue_msg(uint8_t radio_id, uint32_t address, pager_time_t timestamp,
+						   flex_supported_format_e format, uint8_t length, uint8_t* message)
+{
+	msg.count++;
+	msg.addr = address;
+	msg.format = format;
+	msg.length = length;
+	memcpy(msg.text, message, length < sizeof(msg.text) ? length : sizeof(msg.text));
+
+	return 1;
+}
+
 /**
  * This is run once before one given test
  */
@@ -20,9 +41,12 @@ static int testSetup(void** state)
 
 	memset(&payload, 0, sizeof(flex_payload_t));
 	memset(working_raw_payload, 0, FLEX_WORKING_PAYLOAD_SIZE);
+	memset(&msg, 0, sizeof(msg));
 
 	payload.mode = FLEX_MODE_2FSK_1600BPS;
 	payload.radio_id = 1;
+
+	flex_decoder_register_enqueue_func(enqueue_msg);
 
 	return 0;
 }
@@ -32,6 +56,8 @@ static int testSetup(void** state)
  */
 static int testTeardown(void** state)
 {
+	flex_decoder_register_enqueue_func(NULL);
+
 	return 0;
 }
 
@@ -52,6 +78,13 @@ static void fsk2_1600_test_payload_numeric(void** state)
 	assert_int_equal(payload.frame.biw.eob_info, 0);
 	assert_int_equal(payload.frame.biw.address_start, 1);
 	assert_int_equal(payload.frame.biw.vector_start, 3);
+
+	// Check message
+	assert_int_equal(msg.count, 1);
+	assert_int_equal(msg.addr, 123456789);
+	assert_int_equal(msg.format, FLEX_FORMAT_NUMERIC);
+	assert_int_equal(msg.length, 11);
+	assert_string_equal(msg.text, "0123456789");
 }
 
 static void fsk2_1600_test_payload_numeric2(void** state)
@@ -90,6 +123,13 @@ static void fsk2_1600_test_payload_phonenum_long_addr(void** state)
 	assert_int_equal(payload.frame.biw.eob_info, 0);
 	assert_int_equal(payload.frame.biw.address_start, 1);
 	assert_int_equal(payload.frame.biw.vector_start, 3);
+
+	// Check message
+	assert_int_equal(msg.count, 1);
+	assert_int_equal(msg.addr, 123455555);
+	assert_int_equal(msg.format, FLEX_FORMAT_NUMERIC);
+	assert_int_equal(msg.length, 16);
+	assert_string_equal(msg.text, "800 555 1212   ");
 }
 
 static void fsk2_1600_test_payload_phonenum_short_addr(void** state)
@@ -109,6 +149,13 @@ static void fsk2_1600_test_payload_phonenum_short_addr(void** state)
 	assert_int_equal(payload.frame.biw.eob_info, 0);
 	assert_int_equal(payload.frame.biw.address_start, 1);
 	assert_int_equal(payload.frame.biw.vector_start, 3);
+
+	// Check message
+	assert_int_equal(msg.count, 1);
+	assert_int_equal(msg.addr, 3455555);
+	assert_int_equal(msg.format, FLEX_FORMAT_NUMERIC);
+	assert_int_equal(msg.length, 16);
+	assert_string_equal(msg.text, "800 555 1212   ");
 }
 
 static void fsk2_1600_test_payload_short_numeric_long_addr(void** state)
@@ -128,6 +175,13 @@ static void fsk2_1600_test_payload_short_numeric_long_addr(void** state)
 	assert_int_equal(payload.frame.biw.eob_info, 0);
 	assert_int_equal(payload.frame.biw.address_start, 1);
 	assert_int_equal(payload.frame.biw.vector_start, 3);
+
+	// Check message
+	assert_int_equal(msg.count, 1);
+	assert_int_equal(msg.addr, 123455555);
+	assert_int_equal(msg.format, FLEX_FORMAT_SHORT);
+	assert_int_equal(msg.length, 9);
+	assert_string_equal(msg.text, "12345678");
 }
 
 static void fsk2_1600_test_payload_tone_short_addr(void** state)
@@ -147,6 +201,13 @@ static void fsk2_1600_test_payload_tone_short_addr(void** state)
 	assert_int_equal(payload.frame.biw.eob_info, 0);
 	assert_int_equal(payload.frame.biw.address_start, 1);
 	assert_int_equal(payload.frame.biw.vector_start, 2);
+
+	// Check message
+	assert_int_equal(msg.count, 1);
+	assert_int_equal(msg.addr, 455555);
+	assert_int_equal(msg.format, FLEX_FORMAT_SHORT);
+	assert_int_equal(msg.length, 5);
+	assert_string_equal(msg.text, "tone");
 }
 
 static void fsk2_1600_test_alphanumeric_short_addr_andrews_equipment(void** state)
@@ -167,6 +228,13 @@ static void fsk2_1600_test_alphanumeric_short_addr_andrews_equipment(void** stat
 	assert_int_equal(payload.frame.biw.eob_info, 0);
 	assert_int_equal(payload.frame.biw.address_start, 1);
 	assert_int_equal(payload.frame.biw.vector_start, 2);
+
+	// Check message
+	assert_int_equal(msg.count, 1);
+	assert_int_equal(msg.addr, 1588792);
+	assert_int_equal(msg.format, FLEX_FORMAT_ALPHANUMERIC);
+	assert_int_equal(msg.length, 37);
+	assert_string_equal(msg.text, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
 }
 
 #pragma mark - Public Functions -
