@@ -164,6 +164,33 @@ static void binary_long_message_test(void** state)
 	}
 }
 
+static void alpha_vector_past_frame_end_test(void** state)
+{
+	// The words after the frame decode as 'Z' if they are read
+	static struct
+	{
+		flex_frame_t frame;
+		uint32_t after[64];
+	} padded;
+	memset(&padded, 0, sizeof(padded));
+	for(size_t i = 0; i < sizeof(padded.after) / sizeof(padded.after[0]); i++)
+	{
+		padded.after[i] = alpha_word('Z', 'Z', 'Z');
+	}
+
+	// The last 8 words of the frame, then 32 words past its end
+	for(unsigned i = 80; i < 88; i++)
+	{
+		*getWord(&padded.frame, i) = alpha_word('A', 'B', 'C');
+	}
+	hdr.fragmentnumber = 0x02;
+
+	decode_alpha_msg(&padded.frame, &hdr, 80, 40, &output.msg);
+
+	assert_int_equal(output.msg.length, 8 * 3 + 1);
+	assert_null(memchr(output.msg.buffer, 'Z', output.msg.length));
+}
+
 #pragma mark - Public Functions -
 
 int message_tests(void)
@@ -176,6 +203,7 @@ int message_tests(void)
 		cmocka_unit_test_setup_teardown(alpha_header_continued_fragment_test, testSetup,
 										testTeardown),
 		cmocka_unit_test_setup_teardown(binary_long_message_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(alpha_vector_past_frame_end_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(message_test_list, NULL, NULL);

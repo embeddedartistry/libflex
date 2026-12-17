@@ -30,6 +30,12 @@ static unsigned const char flex_numeric_decode[17] = "0123456789 U -][";
 
 uint8_t getWordValidity(flex_frame_t* frame, uint8_t word)
 {
+	// Words past the end of the frame (see getWord()) are never valid
+	if(word >= (sizeof(frame->blocks) / sizeof(frame->blocks[0])) * 8)
+	{
+		return 0;
+	}
+
 	// Check that the word we're using is valid
 	// The second half is an alternative to (1 << (word % 8))
 	return (frame->blocks[word / 8].checksum) & (1 << (word % 8));

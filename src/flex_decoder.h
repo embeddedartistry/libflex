@@ -16,6 +16,8 @@
 
 uint32_t reverse_bits_32(uint32_t input);
 uint32_t count_set_bits(uint32_t input);
+/// Returns a pointer to a word in the frame, counting across blocks. Words past the end of the
+/// frame read as zero.
 uint32_t* getWord(flex_frame_t* frame, unsigned word);
 
 /**

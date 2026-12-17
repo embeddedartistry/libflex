@@ -63,9 +63,21 @@ void enqueue_message(flex_parsed_msg_t* msg, uint8_t id)
 
 uint32_t* getWord(flex_frame_t* frame, unsigned word)
 {
-	// TODO: verify:
-	// return (uint32_t*)(&frame->blocks[word>>3].word[word & ((1U << 8) - 1)]);
-	return &(frame->blocks[word / 8].word[word % 8]);
+	static uint32_t out_of_range_word;
+	const unsigned words_per_block =
+		sizeof(frame->blocks[0].word) / sizeof(frame->blocks[0].word[0]);
+	const unsigned words_per_frame =
+		words_per_block * (sizeof(frame->blocks) / sizeof(frame->blocks[0]));
+
+	// Vector and BIW fields come from received data and can point past the end of the frame.
+	// Those reads see a zero word instead of memory outside the frame.
+	if(word >= words_per_frame)
+	{
+		out_of_range_word = 0;
+		return &out_of_range_word;
+	}
+
+	return &(frame->blocks[word / words_per_block].word[word % words_per_block]);
 }
 
 void find_all_non_instruction_vectors(flex_frame_t* frame)
