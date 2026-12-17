@@ -11,7 +11,7 @@
 #endif
 
 /// Uncomment to see when RESYNC messages are received
-//#define DEBUG_RESYNC
+// #define DEBUG_RESYNC
 
 /*************
  * Prototypes *

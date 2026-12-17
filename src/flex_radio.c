@@ -27,11 +27,10 @@ extern config_t config;
 // Uncomment to print out register settings after initialization + RX Configuration
 // Some register mismatches are expected, such as TX-related registers and DAC (We aren't messing
 // with it)
-//#define DEBUG_REGISTERS
+// #define DEBUG_REGISTERS
 
 // Uncomment to print raw packet information received by the radio
-//#define DEBUG_PACKETS
-
+// #define DEBUG_PACKETS
 
 #ifdef DEBUG
 #include <stdio.h>

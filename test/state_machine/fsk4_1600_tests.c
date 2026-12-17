@@ -4,8 +4,8 @@
  */
 
 #include "data/fsk2_3200.h"
-#include "flex_state_machine.h"
 #include "flex_decoder.h"
+#include "flex_state_machine.h"
 #include "tests.h"
 #include <string.h>
 

@@ -6,7 +6,6 @@
  * Definitions *
  **************/
 
-
 #ifdef DEBUG
 #include <stdio.h>
 #define debug_printf printf
@@ -15,7 +14,7 @@
 #endif
 
 // Debug BCH validation, checksum validation, error correction
-//#define DEBUG_VALIDATION_CHECKS
+// #define DEBUG_VALIDATION_CHECKS
 
 /******************
  * Implementations *

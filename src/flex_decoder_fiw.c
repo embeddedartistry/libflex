@@ -6,7 +6,6 @@
  * Definitions *
  **************/
 
-
 #ifdef DEBUG
 #include <stdio.h>
 #define debug_printf printf
