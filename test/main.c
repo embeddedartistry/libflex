@@ -25,6 +25,7 @@ int main(void)
 	overall_result |= fsk4_3200_tests();
 	overall_result |= fsk4_sync_tests();
 	overall_result |= fsk4_variant_tests();
+	overall_result |= fsk4_dc_tracking_tests();
 
 	return overall_result;
 }
