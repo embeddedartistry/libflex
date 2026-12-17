@@ -151,13 +151,14 @@ flex_val_result_t attempt_repair(uint32_t* word, flex_val_task_t task)
 	uint8_t counter2;
 	uint32_t value = *word;
 
-	if(task & TASK_REPAIR_1)
+	// Repairing two bit errors includes repairing one
+	if(task & (TASK_REPAIR_1 | TASK_REPAIR_2))
 	{
-		for(counter = 0; counter < 31; counter++)
+		for(counter = 0; counter < 32; counter++)
 		{
-			if(validateBCH(value ^ (1 << counter)))
+			if(validateBCH(value ^ (1UL << counter)))
 			{
-				value = (value ^ (1 << counter));
+				value = (value ^ (1UL << counter));
 				*word = value;
 				if((task & TASK_VALIDATE_CHECKSUM))
 				{
@@ -173,16 +174,16 @@ flex_val_result_t attempt_repair(uint32_t* word, flex_val_task_t task)
 
 	if(task & TASK_REPAIR_2)
 	{
-		for(counter2 = 0; counter2 < 31; counter2++)
+		for(counter2 = 0; counter2 < 32; counter2++)
 		{
-			for(counter = counter2 + 1; counter < 31; counter++)
+			for(counter = counter2 + 1; counter < 32; counter++)
 			{
-				if(validateBCH((value ^ (1 << counter)) ^ (1 << counter2)))
+				if(validateBCH((value ^ (1UL << counter)) ^ (1UL << counter2)))
 				{
 #ifdef DEBUG_VALIDATION_CHECKS
 					debug_printf("BCH validated after correction\n");
 #endif
-					value = (value ^ (1 << counter)) ^ (1 << counter2);
+					value = (value ^ (1UL << counter)) ^ (1UL << counter2);
 					*word = value;
 					if((task & TASK_VALIDATE_CHECKSUM))
 					{
