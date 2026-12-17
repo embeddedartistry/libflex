@@ -452,6 +452,35 @@ static void fsk4_3200_spike_test(void** state)
 	assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
 }
 
+static void fsk4_3200_amplitude_range_test(void** state)
+{
+	// The smallest amplitude with a representable forward coefficient, and the largest that fits
+	// the soft-bit sample format
+	static const int32_t amplitudes[] = {20, 2700};
+	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
+
+	for(size_t i = 0; i < sizeof(amplitudes) / sizeof(amplitudes[0]); i++)
+	{
+		memset(&payload, 0, sizeof(flex_payload_t));
+		memset(working_raw_payload, 0, sizeof(working_raw_payload));
+		memset(&demod_payload[2], 0, FRAME_BYTES);
+
+		size_t len = build_isi_stream(amplitudes[i], 0, 0);
+		size_t demod_len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
+										  len - start * 2, &demod_payload[2], FRAME_BYTES);
+
+		assert_int_equal(demod_len, FRAME_BYTES);
+		assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+	}
+
+	// Below the range, sync is rejected rather than producing garbage
+	memset(&payload, 0, sizeof(flex_payload_t));
+	size_t len = build_isi_stream(12, 0, 0);
+	size_t demod_len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2], len - start * 2,
+									  &demod_payload[2], FRAME_BYTES);
+	assert_int_equal(demod_len, 0);
+}
+
 #pragma mark - Public Functions -
 
 int fsk4_3200_tests(void)
@@ -470,6 +499,7 @@ int fsk4_3200_tests(void)
 		cmocka_unit_test_setup_teardown(fsk4_3200_degenerate_input_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_isi_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_spike_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_amplitude_range_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(fsk4_3200_test_list, NULL, NULL);
