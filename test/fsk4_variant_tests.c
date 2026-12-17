@@ -153,12 +153,61 @@ static void fsk4_variant_decode_test(void** state)
 	flex_decoder_register_enqueue_func(NULL);
 }
 
+static void fsk4_variant_payload_reuse_test(void** state)
+{
+	static msg_t expected[MAX_MSGS];
+	static msg_t actual[MAX_MSGS];
+	static uint8_t raw[8192];
+	static uint8_t frame[2 + FRAME_BYTES];
+	static flex_payload_t payload;
+	const size_t order[] = {0, 6, 0, 3, 7};
+
+	flex_decoder_register_enqueue_func(enqueue_msg);
+	memset(&payload, 0, sizeof(payload));
+
+	// The same payload is used for every frame without being cleared in between
+	for(size_t i = 0; i < sizeof(order) / sizeof(order[0]); i++)
+	{
+		const variant_t* v = &variants[order[i]];
+		unsigned n_expected = decode_source(v->source, expected);
+
+		size_t even = v->size & ~(size_t)1;
+		memset(raw, 0, sizeof(raw));
+		memcpy(raw, v->data, even);
+		size_t start = v->c_bar_start > 4 ? v->c_bar_start - 4 : 0;
+		frame[0] = 0x12;
+		frame[1] = 0x7b;
+
+		size_t demod_bytes =
+			flex_4fsk_sync(&payload, &raw[start * 2], even + 2 - start * 2, &frame[2], FRAME_BYTES);
+		assert_int_equal(demod_bytes, FRAME_BYTES);
+
+		memset(actual, 0, sizeof(actual));
+		capture_target = actual;
+		capture_count = 0;
+		payload.mode = FLEX_MODE_4FSK_3200BPS;
+		interpret_message(FLEX_STATE_4FSK_RX, &payload, frame, sizeof(frame));
+
+		assert_int_equal(capture_count, n_expected);
+		for(unsigned m = 0; m < n_expected && m < MAX_MSGS; m++)
+		{
+			assert_int_equal(actual[m].addr, expected[m].addr);
+			assert_int_equal(actual[m].format, expected[m].format);
+			assert_int_equal(actual[m].length, expected[m].length);
+			assert_memory_equal(actual[m].text, expected[m].text, expected[m].length);
+		}
+	}
+
+	flex_decoder_register_enqueue_func(NULL);
+}
+
 #pragma mark - Public Functions -
 
 int fsk4_variant_tests(void)
 {
 	const struct CMUnitTest fsk4_variant_test_list[] = {
 		cmocka_unit_test(fsk4_variant_decode_test),
+		cmocka_unit_test(fsk4_variant_payload_reuse_test),
 	};
 
 	return cmocka_run_group_tests(fsk4_variant_test_list, NULL, NULL);

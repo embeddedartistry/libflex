@@ -281,6 +281,37 @@ static void fsk4_3200_corrupted_cbar_test(void** state)
 	assert_int_equal(msg.count, 0);
 }
 
+static void fsk4_3200_random_frame_test(void** state)
+{
+	static const int16_t levels[4] = {-3 * SYNTHETIC_AMPLITUDE, -SYNTHETIC_AMPLITUDE,
+									  SYNTHETIC_AMPLITUDE, 3 * SYNTHETIC_AMPLITUDE};
+	uint32_t lcg = 42;
+
+	// Keep the preamble and C-bar, then replace the frame with random symbols
+	memcpy(working_raw_payload, fsk4_3200_synthetic_with_sync,
+		   FSK4_3200_SYNTHETIC_LEAD_IN_SYMBOLS * 2);
+	for(size_t i = FSK4_3200_SYNTHETIC_LEAD_IN_SYMBOLS;
+		i < FSK4_3200_SYNTHETIC_LEAD_IN_SYMBOLS + FSK4_3200_DATA_SYMBOLS; i++)
+	{
+		lcg = lcg * 1103515245 + 12345;
+		uint16_t value = (uint16_t)((levels[(lcg >> 16) & 3] + SYNTHETIC_DC_OFFSET) << 2);
+		working_raw_payload[2 * i] = (uint8_t)(value >> 8);
+		working_raw_payload[2 * i + 1] = (uint8_t)value;
+	}
+
+	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
+	size_t len =
+		flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
+					   sizeof(working_raw_payload) - start * 2, &demod_payload[2], FRAME_BYTES);
+
+	assert_int_equal(len, FRAME_BYTES);
+
+	flex_state_t current_state = decode_demod_payload();
+
+	assert_int_equal(current_state, FLEX_STATE_PREPARE_FOR_RX);
+	assert_int_equal(msg.count, 0);
+}
+
 #pragma mark - Public Functions -
 
 int fsk4_3200_tests(void)
@@ -295,6 +326,7 @@ int fsk4_3200_tests(void)
 		cmocka_unit_test_setup_teardown(fsk4_3200_csi_valid_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_no_cbar_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_corrupted_cbar_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_random_frame_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(fsk4_3200_test_list, NULL, NULL);
