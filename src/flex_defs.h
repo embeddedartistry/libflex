@@ -39,10 +39,13 @@
 
 // 1600 bps Bytes: 2 bytes for C-bar, Flex data is: 11 blocks * 8x32 bit words (256 bits = 32 bytes)
 #define RX_LENGTH_1600BPS 354
-// 3200 bps Bytes: 1 byte for leftover sync B + 2 bytes for C-bar, Flex data is: 11 blocks * 16x32
-// bit words (512 bits = 64 bytes)
+// 3200 bps Bytes (2-FSK): 1 byte for leftover sync B + 2 bytes for C-bar, Flex data is: 11 blocks *
+// 16x32 bit words (512 bits = 64 bytes). A demodulated 4-FSK 3200 bps frame has no sync B byte or
+// C-bar, so it is 704 bytes.
 #define RX_LENGTH_3200BPS 707
-// 6400 bps Bytes: No C-bar, Flex data is: 11 blocks * 32x32 bit words (1024 bits = 128 bytes)
+// 6400 bps Bytes (4-FSK only): No C-bar, since flex_4fsk_sync() consumes it. Flex data is: 11
+// blocks
+// * 32x32 bit words (1024 bits = 128 bytes)
 #define RX_LENGTH_6400BPS 1408
 
 #endif // FLEX_DEFS_H_

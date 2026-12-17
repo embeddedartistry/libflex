@@ -25,10 +25,13 @@ flex_state_t check_sync_a1(flex_payload_t* flex_payload, uint16_t value);
  * 4-FSK Demodulation
  */
 
-/// Correlates 10 conditioned samples with the inverted Sync C sequence (C-bar)
+/// Correlates 8 conditioned samples, starting at p, with C-bar (inverted sync C) as 4-level
+/// symbols. The result peaks when p points to the first C-bar symbol.
 int flex_invc_correlator(const int16_t* p);
 
-/// Finds the exact symbol timing: the offset (in samples, 0-7) with the best C-bar correlation.
+/// Finds the symbol timing: the offset (0-7, in samples) of the first C-bar symbol, chosen as the
+/// offset with the best C-bar correlation. C-bar must begin within the first 8 samples. An offset
+/// is always returned, even if there is no C-bar; check the resulting CSI with csi_is_valid().
 /// payload must hold at least 15 conditioned (int16_t) samples.
 unsigned sync_4fsk_find_peak(const uint8_t* payload, size_t len);
 
@@ -36,9 +39,10 @@ unsigned sync_4fsk_find_peak(const uint8_t* payload, size_t len);
 /// May be done in place (payload == decoded). len must be even.
 void condition_data_4fsk(uint8_t* payload, size_t len, uint8_t* decoded);
 
-/// Computes the channel state information by multiplying the received inverted Sync C sequence
-/// with a previously-derived matrix. csi[1] is the main tap, csi[0]/csi[2] the ISI taps, and
-/// csi[3] the DC offset.
+/// Computes the channel state information by multiplying 6 received C-bar symbols with a
+/// previously-derived matrix. p must point to the second C-bar symbol (one past the offset from
+/// sync_4fsk_find_peak()), and the symbols are assumed to be free of symbol errors. csi[1] is the
+/// main tap, csi[0]/csi[2] the ISI taps, and csi[3] the DC offset.
 void csi_compute(int16_t csi[4], const int16_t* p);
 
 /// Checks that the channel state information describes a usable channel. A failed C-bar
