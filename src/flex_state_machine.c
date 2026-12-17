@@ -195,7 +195,7 @@ size_t flex_4fsk_sync(flex_payload_t* flex_payload, uint8_t* payload, size_t len
 	dfe_compute_coeff(&flex_payload->dfe);
 	best_index += 7;
 
-	flex_payload->dfe.sample = sync_decoded[best_index];
+	flex_payload->dfe.sample = sync_decoded[best_index] - flex_payload->dfe.csi[3];
 	best_index++;
 
 	flex_payload->dfe.shift_reg = (uint8_t)~((FLEX_SYNC_C) >> 2);
