@@ -73,13 +73,6 @@ static void fsk2_1600_test_payload_numeric_long_addr(void** state)
 	assert_int_equal(decodeAddress(&payload.frame, payload.frame.biw.address_start), 123456789);
 }
 
-static void fsk2_1600_test_payload_numeric_short_addr(void** state)
-{
-	flex_state_t current_state = FLEX_STATE_2FSK_RX;
-
-	memcpy(working_raw_payload, fsk2_1600_numeric2, FLEX_WORKING_PAYLOAD_SIZE);
-}
-
 static void fsk2_1600_test_payload_phonenum_long_addr(void** state)
 {
 	memcpy(working_raw_payload, fsk2_1600_numeric_phonenum_long_addr, FLEX_WORKING_PAYLOAD_SIZE);
@@ -96,9 +89,9 @@ static void fsk2_1600_test_payload_phonenum_long_addr(void** state)
 	assert_int_equal(decodeAddress(&payload.frame, payload.frame.biw.address_start), 123455555);
 }
 
-static void fsk2_1600_test_payload_phonenum_short_addr(void** state)
+static void fsk2_1600_test_payload_phonenum_long_addr2(void** state)
 {
-	memcpy(working_raw_payload, fsk2_1600_numeric_phonenum_short_addr, FLEX_WORKING_PAYLOAD_SIZE);
+	memcpy(working_raw_payload, fsk2_1600_numeric_phonenum_long_addr2, FLEX_WORKING_PAYLOAD_SIZE);
 
 	decode_blocks(0);
 
@@ -119,11 +112,9 @@ int fsk2_1600_tests(void)
 	const struct CMUnitTest fsk2_1600_test_list[] = {
 		cmocka_unit_test_setup_teardown(fsk2_1600_test_payload_numeric_long_addr, testSetup,
 										testTeardown),
-		cmocka_unit_test_setup_teardown(fsk2_1600_test_payload_numeric_short_addr, testSetup,
-										testTeardown),
 		cmocka_unit_test_setup_teardown(fsk2_1600_test_payload_phonenum_long_addr, testSetup,
 										testTeardown),
-		cmocka_unit_test_setup_teardown(fsk2_1600_test_payload_phonenum_short_addr, testSetup,
+		cmocka_unit_test_setup_teardown(fsk2_1600_test_payload_phonenum_long_addr2, testSetup,
 										testTeardown),
 	};
 

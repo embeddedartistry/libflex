@@ -8,14 +8,11 @@
 // Numeric payload to A123456789
 extern const uint8_t fsk2_1600_numeric[FLEX_WORKING_PAYLOAD_SIZE];
 
-// Numeric payload to A003456789 (short address)
-extern const uint8_t fsk2_1600_numeric2[FLEX_WORKING_PAYLOAD_SIZE];
-
 // Phone number (numeric) payload to A123455555
 extern const uint8_t fsk2_1600_numeric_phonenum_long_addr[FLEX_WORKING_PAYLOAD_SIZE];
 
-// Phone number (numeric) payload to A003455555 (short address)
-extern const uint8_t fsk2_1600_numeric_phonenum_short_addr[FLEX_WORKING_PAYLOAD_SIZE];
+// Phone number (numeric) payload to A003455555 (long address)
+extern const uint8_t fsk2_1600_numeric_phonenum_long_addr2[FLEX_WORKING_PAYLOAD_SIZE];
 
 // Short numeric payload to A123455555
 extern const uint8_t fsk2_1600_short_numeric_long_addr[FLEX_WORKING_PAYLOAD_SIZE];
