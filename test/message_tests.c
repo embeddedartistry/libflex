@@ -142,6 +142,28 @@ static void alpha_header_continued_fragment_test(void** state)
 	assert_int_equal(parsed.signature, 0);
 }
 
+static void binary_long_message_test(void** state)
+{
+	// A binary vector spanning 80 words carries about 200 bytes, more than the buffer can hold
+	flex_vector_t vec = {0};
+	vec.address = 1588792; // Short address
+	vec.start = 1;
+	vec.length = 80;
+	for(unsigned i = 0; i < 11 * 8; i++)
+	{
+		*getWord(&frame, i) = 0xFFFFFFFF;
+	}
+
+	decode_binary_msg(&frame, &vec, 0, &output.msg);
+
+	assert_int_equal(output.msg.length, MAX_FLEX_MSG_BUF_LEN);
+
+	for(size_t i = 0; i < sizeof(output.guard); i++)
+	{
+		assert_int_equal(output.guard[i], 0xA5);
+	}
+}
+
 #pragma mark - Public Functions -
 
 int message_tests(void)
@@ -153,6 +175,7 @@ int message_tests(void)
 		cmocka_unit_test_setup_teardown(alpha_header_fragment_check_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(alpha_header_continued_fragment_test, testSetup,
 										testTeardown),
+		cmocka_unit_test_setup_teardown(binary_long_message_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(message_test_list, NULL, NULL);

@@ -536,8 +536,13 @@ void decode_binary_msg(flex_frame_t* frame, flex_vector_t* vec, uint8_t vec_inde
 			if(--count == 0)
 			{
 				count = 8;
-				msg->buffer[msg->length] = byte;
-				msg->length++;
+
+				// Truncate messages that don't fit in the buffer
+				if(msg->length < MAX_FLEX_MSG_BUF_LEN)
+				{
+					msg->buffer[msg->length] = byte;
+					msg->length++;
+				}
 			}
 		}
 
