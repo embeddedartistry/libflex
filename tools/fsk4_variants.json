@@ -1,0 +1,10 @@
+[
+  {"name": "v01_min_amp_no_preamble", "source": "fsk2_3200_alpha", "amplitude": 100, "dc": 50, "sigma": 12.5, "seed": 101, "lead_in": 0},
+  {"name": "v02_max_amp_neg_dc", "source": "fsk2_3200_alpha", "amplitude": 1000, "dc": -500, "sigma": 125, "seed": 102, "lead_in": 64},
+  {"name": "v03_odd_preamble_trailing", "source": "fsk2_3200_alpha", "amplitude": 350, "dc": 175, "sigma": 43.75, "seed": 103, "lead_in": 17, "trailing": 100},
+  {"name": "v04_phase_b_clean", "source": "fsk2_3200_short_addr_phase_b", "amplitude": 600, "dc": -300, "sigma": 0, "seed": 104, "lead_in": 5},
+  {"name": "v05_phase_b_long_preamble_odd_len", "source": "fsk2_3200_short_addr_phase_b", "amplitude": 150, "dc": 0, "sigma": 18.75, "seed": 105, "lead_in": 200, "trailing": 1, "odd_byte": true},
+  {"name": "v06_one_symbol_preamble", "source": "fsk2_3200_alpha", "amplitude": 777, "dc": 388, "sigma": 97, "seed": 106, "lead_in": 1},
+  {"name": "v07_phase_b_neg_dc", "source": "fsk2_3200_short_addr_phase_b", "amplitude": 200, "dc": -100, "sigma": 25, "seed": 107, "lead_in": 40, "trailing": 37},
+  {"name": "v08_max_amp_clean", "source": "fsk2_3200_alpha", "amplitude": 1000, "dc": 0, "sigma": 0, "seed": 108, "lead_in": 0}
+]

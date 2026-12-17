@@ -8,6 +8,7 @@ test_files = [
 	'fsk2_3200_tests.c',
 	'fsk4_1600_tests.c',
 	'fsk4_3200_tests.c',
+	'fsk4_variant_tests.c',
 	'state_machine/sync_tests.c',
 	'state_machine/fsk2_1600_tests.c',
 	'state_machine/fsk2_3200_tests.c',
@@ -20,6 +21,14 @@ test_files = [
 	'data/fsk4_3200_raw_softbits.c',
 	'data/fsk4_3200_synthetic.c',
 	'data/fsk4_3200_captured.c',
+	'data/fsk4_variants/fsk4_3200_v01_min_amp_no_preamble.c',
+	'data/fsk4_variants/fsk4_3200_v02_max_amp_neg_dc.c',
+	'data/fsk4_variants/fsk4_3200_v03_odd_preamble_trailing.c',
+	'data/fsk4_variants/fsk4_3200_v04_phase_b_clean.c',
+	'data/fsk4_variants/fsk4_3200_v05_phase_b_long_preamble_odd_len.c',
+	'data/fsk4_variants/fsk4_3200_v06_one_symbol_preamble.c',
+	'data/fsk4_variants/fsk4_3200_v07_phase_b_neg_dc.c',
+	'data/fsk4_variants/fsk4_3200_v08_max_amp_clean.c',
 ]
 
 
