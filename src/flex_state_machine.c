@@ -141,6 +141,87 @@ flex_state_t rx_fsk_handler(flex_payload_t* flex_payload, const uint8_t* payload
 	return FLEX_STATE_PREPARE_FOR_RX;
 }
 
+/******************
+ * 4FSK  Functions *
+ ******************/
+
+size_t flex_4fsk_sync(flex_payload_t* flex_payload, uint8_t* payload, size_t len, uint8_t* buffer,
+					  size_t capacity)
+{
+	enum
+	{
+		SYNC_SAMPLES = 20
+	};
+	int16_t sync_decoded[SYNC_SAMPLES];
+	size_t working_len = (len > sizeof(sync_decoded)) ? sizeof(sync_decoded) : (len & ~(size_t)1);
+
+	assert(working_len >= 32);
+
+	condition_data_4fsk(payload, working_len, (uint8_t*)&sync_decoded[0]);
+	size_t best_index = sync_4fsk_find_peak((const uint8_t*)sync_decoded, working_len);
+	debug_printf("Peak index: %u\n", (unsigned)best_index);
+
+	// The correlator peaks on the first C-bar symbol, but the CSI matrix expects its window to
+	// start one symbol later (main tap in csi[1]). On an ideal channel this yields
+	// csi = {0, A, 0, DC}; starting at best_index shifts the main tap into csi[0].
+	csi_compute(flex_payload->dfe.csi, &sync_decoded[best_index + 1]);
+	dfe_compute_coeff(&flex_payload->dfe);
+	best_index += 7;
+
+	flex_payload->dfe.sample = sync_decoded[best_index];
+	best_index++;
+
+	flex_payload->dfe.shift_reg = (uint8_t)~((FLEX_SYNC_C) >> 2);
+	dfe_compute(&flex_payload->dfe, sync_decoded[best_index] - flex_payload->dfe.csi[3]);
+	best_index++;
+	flex_payload->dfe.count = 0;
+
+	size_t starting_index = best_index * 2;
+	if(starting_index >= len)
+	{
+		return 0;
+	}
+
+	size_t remaining_length = (len - starting_index) & ~(size_t)1;
+	return handle_4fsk_rx(flex_payload, buffer, capacity, &payload[starting_index],
+						  remaining_length);
+}
+
+size_t handle_4fsk_rx(flex_payload_t* flex_payload, uint8_t* buffer, size_t remaining_capacity,
+					  uint8_t* rx_payload, size_t len)
+{
+	// This requires even numbers
+	assert(!(len & 1));
+
+	// Condition bytes in payload
+	condition_data_4fsk(rx_payload, len, rx_payload);
+
+	// Converted values represent the input types but as an int16_t instead of uint8_t.
+	int16_t* rx_payload_converted = (int16_t*)rx_payload;
+	size_t len_converted = len >> 1;
+	size_t added_count = 0;
+
+	for(unsigned i = 0; i < len_converted; i++)
+	{
+		int16_t value = rx_payload_converted[i];
+		value -= flex_payload->dfe.csi[3];
+		dfe_compute(&flex_payload->dfe, value);
+		if(flex_payload->dfe.count & 0xFC)
+		{
+			buffer[added_count] = (uint8_t)flex_payload->dfe.shift_reg;
+			flex_payload->dfe.count = 0;
+			added_count++;
+
+			if(added_count == remaining_capacity)
+			{
+				break;
+			}
+		}
+	}
+
+	return added_count;
+}
+
 /*******************
  * State Entry Func *
  *******************/

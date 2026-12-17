@@ -9,6 +9,7 @@ flex_files = files(
 	'flex_decoder_sync.c',
 	'flex_decoder_validation.c',
 	'flex_decoder_vectors.c',
+	'flex_4fsk_demod.c',
 	'flex_state_machine.c',
 )
 

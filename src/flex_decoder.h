@@ -22,6 +22,33 @@ uint32_t* getWord(flex_frame_t* frame, unsigned word);
 flex_state_t check_sync_a1(flex_payload_t* flex_payload, uint16_t value);
 
 /**
+ * 4-FSK Demodulation
+ */
+
+/// Correlates 10 conditioned samples with the inverted Sync C sequence (C-bar)
+int flex_invc_correlator(const int16_t* p);
+
+/// Finds the exact symbol timing: the offset (in samples, 0-7) with the best C-bar correlation.
+/// payload must hold at least 16 bytes of conditioned (int16_t) samples.
+unsigned sync_4fsk_find_peak(const uint8_t* payload, size_t len);
+
+/// Converts len bytes of AX5043 big-endian soft samples into host int16_t values (scaled >> 2).
+/// May be done in place (payload == decoded). len must be even.
+void condition_data_4fsk(uint8_t* payload, size_t len, uint8_t* decoded);
+
+/// Computes the channel state information by multiplying the received inverted Sync C sequence
+/// with a previously-derived matrix. csi[1] is the main tap, csi[0]/csi[2] the ISI taps, and
+/// csi[3] the DC offset.
+void csi_compute(int16_t csi[4], const int16_t* p);
+
+/// Computes the DFE coefficients (dfe_f, dfe_b) from the channel state information
+void dfe_compute_coeff(dfe_t* dfe);
+
+/// Feeds one (DC-corrected) sample into the DFE, shifting the decided dibit for the
+/// previous sample into dfe->shift_reg and incrementing dfe->count.
+void dfe_compute(dfe_t* dfe, int16_t sample);
+
+/**
  * FSK Decoding to Blocks
  */
 uint32_t get_flex_word(const uint8_t* payload, uint8_t word_position, flex_mode_t mode,
