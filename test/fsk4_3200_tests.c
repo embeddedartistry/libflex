@@ -312,6 +312,41 @@ static void fsk4_3200_random_frame_test(void** state)
 	assert_int_equal(msg.count, 0);
 }
 
+static void fsk4_3200_degenerate_input_test(void** state)
+{
+	const size_t len = (FSK4_3200_SYNTHETIC_LEAD_IN_SYMBOLS + 64) * 2;
+
+	// No signal
+	size_t demod_len =
+		flex_4fsk_sync(&payload, working_raw_payload, len, &demod_payload[2], FRAME_BYTES);
+	assert_int_equal(demod_len, 0);
+
+	// Constant DC offset
+	for(size_t i = 0; i < len; i += 2)
+	{
+		working_raw_payload[i] = (uint8_t)((SYNTHETIC_DC_OFFSET << 2) >> 8);
+		working_raw_payload[i + 1] = (uint8_t)(SYNTHETIC_DC_OFFSET << 2);
+	}
+	memset(&payload, 0, sizeof(flex_payload_t));
+	demod_len = flex_4fsk_sync(&payload, working_raw_payload, len, &demod_payload[2], FRAME_BYTES);
+	assert_int_equal(demod_len, 0);
+
+	// Inverted polarity
+	memcpy(working_raw_payload, fsk4_3200_synthetic_with_sync, len);
+	for(size_t i = 0; i < len; i += 2)
+	{
+		int16_t value = (int16_t)((working_raw_payload[i] << 8) | working_raw_payload[i + 1]) >> 2;
+		value = (int16_t)(2 * SYNTHETIC_DC_OFFSET - value);
+		working_raw_payload[i] = (uint8_t)((uint16_t)(value << 2) >> 8);
+		working_raw_payload[i + 1] = (uint8_t)(value << 2);
+	}
+	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
+	memset(&payload, 0, sizeof(flex_payload_t));
+	demod_len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2], len - start * 2,
+							   &demod_payload[2], FRAME_BYTES);
+	assert_int_equal(demod_len, 0);
+}
+
 #pragma mark - Public Functions -
 
 int fsk4_3200_tests(void)
@@ -327,6 +362,7 @@ int fsk4_3200_tests(void)
 		cmocka_unit_test_setup_teardown(fsk4_3200_no_cbar_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_corrupted_cbar_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_random_frame_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_degenerate_input_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(fsk4_3200_test_list, NULL, NULL);
