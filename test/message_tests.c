@@ -120,6 +120,28 @@ static void alpha_header_fragment_check_test(void** state)
 	assert_int_equal(parsed.fragmentcheck, 0x35A);
 }
 
+// Leaves non-zero values on the stack, where a later call's uninitialized locals may land
+static void __attribute__((noinline)) fill_stack(void)
+{
+	volatile uint8_t junk[512];
+
+	for(size_t i = 0; i < sizeof(junk); i++)
+	{
+		junk[i] = 0xFF;
+	}
+}
+
+static void alpha_header_continued_fragment_test(void** state)
+{
+	fill_stack();
+
+	// A fragment other than the first (fragment number 0 here) has no signature
+	flex_alpha_msg_header_t parsed = decode_alpha_header(0, 0xFFFFFFFF);
+
+	assert_int_equal(parsed.fragmentnumber, 0);
+	assert_int_equal(parsed.signature, 0);
+}
+
 #pragma mark - Public Functions -
 
 int message_tests(void)
@@ -129,6 +151,8 @@ int message_tests(void)
 		cmocka_unit_test_setup_teardown(alpha_long_message_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(reverse_bits_8_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(alpha_header_fragment_check_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(alpha_header_continued_fragment_test, testSetup,
+										testTeardown),
 	};
 
 	return cmocka_run_group_tests(message_test_list, NULL, NULL);

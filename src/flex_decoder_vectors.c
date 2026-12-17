@@ -169,7 +169,8 @@ flex_vector_t decodeVector(flex_frame_t* frame, uint32_t vector_start, uint32_t 
 
 flex_alpha_msg_header_t decode_alpha_header(uint32_t first_word, uint32_t second_word)
 {
-	flex_alpha_msg_header_t hdr;
+	// Fields that don't apply to this fragment (e.g. the signature) are left at zero
+	flex_alpha_msg_header_t hdr = {0};
 
 	hdr.word = first_word;
 	hdr.fragmentcheck = REVERSE_BITS_8((uint8_t)(first_word >> 24)); // Reverse k0..k7
