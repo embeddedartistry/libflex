@@ -71,47 +71,20 @@ flex_state_t initial_rx_handler(flex_payload_t* flex_payload, const uint8_t* pay
 
 flex_state_t rx_fsk_handler(flex_payload_t* flex_payload, const uint8_t* payload, size_t len)
 {
-	uint8_t offset = 0;
-
-	while(count_set_bits(payload[offset] ^ 0x55) < 3)
-	{
-		// With the radio configuration for 3200bps 2-FSK, we end up receiving
-		// an extra 8 bits of the B sync field. So if payload[0] is 0x55, we're
-		// going to strip it off via an offset.
-		offset++;
-		len--;
-	}
-
-	debug_printf("Interpreting 2-FSK Message (len: %lu)\n", len);
-
-	// First thing: check that C-bar is correct and in the first two bytes, or we've failed to RX
-	uint16_t sync_c_hdr;
-	memcpy(&sync_c_hdr, &payload[offset], sizeof(sync_c_hdr));
-	uint16_t sync_c_hdr_swapped = SWAP_ENDIAN_16(sync_c_hdr);
-	if(count_set_bits(sync_c_hdr_swapped ^ (uint16_t)~FLEX_SYNC_C) > 4)
-	{
-		debug_printf("Invalid sync C value: 0x%x, expected: 0x%x\n", sync_c_hdr_swapped,
-					 (uint16_t)~FLEX_SYNC_C);
-		debug_printf("Payload:\n");
-		for(unsigned i = 0; i < len; i++)
-		{
-			debug_printf("0x%02x, ", payload[i]);
-		}
-		debug_printf("\n");
-
-		return FLEX_STATE_PREPARE_FOR_RX;
-	}
-
-	offset += sizeof(uint16_t); // bypass C-bar
-	len -= offset; // exclude C-bar
-
+	size_t offset = 0;
 	uint8_t num_phases = 0;
+	bool expect_c_bar = false;
+
 	switch(flex_payload->mode)
 	{
 		case FLEX_MODE_2FSK_1600BPS:
 			num_phases = 1;
+			expect_c_bar = true;
 			break;
 		case FLEX_MODE_2FSK_3200BPS:
+			num_phases = 2;
+			expect_c_bar = true;
+			break;
 		case FLEX_MODE_4FSK_3200BPS:
 			num_phases = 2;
 			break;
@@ -121,6 +94,47 @@ flex_state_t rx_fsk_handler(flex_payload_t* flex_payload, const uint8_t* payload
 		default:
 			assert(0);
 	}
+
+	// 2-FSK payloads are the raw bits received after sync B, so they start with C-bar (and at
+	// 3200 bps, the last byte of sync B). 4-FSK payloads come from flex_4fsk_sync(), which
+	// consumes C-bar, so they start with block 0.
+	if(expect_c_bar)
+	{
+		// With the radio configuration for 3200bps 2-FSK, we end up receiving
+		// an extra 8 bits of the B sync field. So if payload[0] is 0x55, we're
+		// going to strip it off via an offset.
+		while((offset < len) && (count_set_bits(payload[offset] ^ 0x55) < 3))
+		{
+			offset++;
+		}
+
+		// Check that C-bar is next, or we've failed to RX
+		uint16_t sync_c_hdr = 0;
+		if(offset + sizeof(sync_c_hdr) <= len)
+		{
+			memcpy(&sync_c_hdr, &payload[offset], sizeof(sync_c_hdr));
+		}
+		uint16_t sync_c_hdr_swapped = SWAP_ENDIAN_16(sync_c_hdr);
+		if(count_set_bits(sync_c_hdr_swapped ^ (uint16_t)~FLEX_SYNC_C) > 4)
+		{
+			debug_printf("Invalid sync C value: 0x%x, expected: 0x%x\n", sync_c_hdr_swapped,
+						 (uint16_t)~FLEX_SYNC_C);
+			debug_printf("Payload:\n");
+			for(unsigned i = 0; i < len; i++)
+			{
+				debug_printf("0x%02x, ", payload[i]);
+			}
+			debug_printf("\n");
+
+			return FLEX_STATE_PREPARE_FOR_RX;
+		}
+
+		offset += sizeof(uint16_t); // bypass C-bar
+	}
+
+	len -= offset;
+
+	debug_printf("Interpreting FLEX frame (len: %lu)\n", len);
 
 	for(uint8_t phase = 0; phase < num_phases; phase++)
 	{

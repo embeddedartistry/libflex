@@ -19,7 +19,7 @@
 
 static flex_payload_t payload = {0};
 static uint8_t working_raw_payload[FSK4_3200_SYNTHETIC_WITH_SYNC_SIZE + 2] = {0};
-static uint8_t demod_payload[2 + FRAME_BYTES] = {0};
+static uint8_t demod_payload[FRAME_BYTES] = {0};
 
 static struct
 {
@@ -53,10 +53,6 @@ static int testSetup(void** state)
 	memset(&msg, 0, sizeof(msg));
 	memset(working_raw_payload, 0, sizeof(working_raw_payload));
 	memset(demod_payload, 0, sizeof(demod_payload));
-
-	// rx_fsk_handler() expects the demodulated frame to start with C-bar
-	demod_payload[0] = 0x12;
-	demod_payload[1] = 0x7b;
 
 	flex_decoder_register_enqueue_func(enqueue_msg);
 
@@ -96,7 +92,7 @@ static size_t demod_synthetic_aligned(void)
 	payload.dfe.sample = first - payload.dfe.csi[3];
 	payload.dfe.count = 0;
 
-	return handle_4fsk_rx(&payload, &demod_payload[2], FRAME_BYTES, &working_raw_payload[2],
+	return handle_4fsk_rx(&payload, demod_payload, FRAME_BYTES, &working_raw_payload[2],
 						  FSK4_3200_SYNTHETIC_ALIGNED_SIZE);
 }
 
@@ -167,7 +163,7 @@ static void fsk4_3200_dfe_coeff_test(void** state)
 static void fsk4_3200_synthetic_demod_test(void** state)
 {
 	assert_int_equal(demod_synthetic_aligned(), FRAME_BYTES);
-	assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+	assert_memory_equal(demod_payload, SOURCE_FRAME, FRAME_BYTES);
 }
 
 static void fsk4_3200_synthetic_decode_test(void** state)
@@ -201,13 +197,13 @@ static void fsk4_3200_synthetic_sync_test(void** state)
 	{
 		memset(&payload, 0, sizeof(flex_payload_t));
 		memset(working_raw_payload, 0, sizeof(working_raw_payload));
-		memset(&demod_payload[2], 0, FRAME_BYTES);
+		memset(demod_payload, 0, FRAME_BYTES);
 		memcpy(working_raw_payload, fsk4_3200_synthetic_with_sync,
 			   FSK4_3200_SYNTHETIC_WITH_SYNC_SIZE);
 
 		size_t len =
 			flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
-						   sizeof(working_raw_payload) - start * 2, &demod_payload[2], FRAME_BYTES);
+						   sizeof(working_raw_payload) - start * 2, demod_payload, FRAME_BYTES);
 
 		// Check CSI: main tap near the amplitude, small ISI taps, DC near the offset
 		assert_in_range(payload.dfe.csi[1], SYNTHETIC_AMPLITUDE - 10, SYNTHETIC_AMPLITUDE + 10);
@@ -216,7 +212,7 @@ static void fsk4_3200_synthetic_sync_test(void** state)
 		assert_in_range(payload.dfe.csi[3], SYNTHETIC_DC_OFFSET - 10, SYNTHETIC_DC_OFFSET + 10);
 
 		assert_int_equal(len, FRAME_BYTES);
-		assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+		assert_memory_equal(demod_payload, SOURCE_FRAME, FRAME_BYTES);
 	}
 }
 
@@ -229,12 +225,12 @@ static void fsk4_3200_captured_numeric_test(void** state)
 	}
 
 	// Fill the rest of the frame with idle bits, since the capture ends in block 1
-	memset(&demod_payload[2], 0xAA, FRAME_BYTES);
+	memset(demod_payload, 0xAA, FRAME_BYTES);
 
 	const size_t start = FSK4_3200_CAPTURED_C_BAR_START - 4;
-	size_t len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
-								(FSK4_3200_CAPTURED_SAMPLES + 1 - start) * 2, &demod_payload[2],
-								FRAME_BYTES);
+	size_t len =
+		flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
+					   (FSK4_3200_CAPTURED_SAMPLES + 1 - start) * 2, demod_payload, FRAME_BYTES);
 
 	// Check CSI: strong main tap, small ISI taps, positive DC offset
 	assert_in_range(payload.dfe.csi[1], 170, 210);
@@ -290,7 +286,7 @@ static void fsk4_3200_no_cbar_test(void** state)
 	memcpy(working_raw_payload, fsk4_3200_synthetic_aligned, FSK4_3200_SYNTHETIC_ALIGNED_SIZE);
 
 	size_t len = flex_4fsk_sync(&payload, working_raw_payload, FSK4_3200_SYNTHETIC_ALIGNED_SIZE,
-								&demod_payload[2], FRAME_BYTES);
+								demod_payload, FRAME_BYTES);
 
 	assert_int_equal(len, 0);
 }
@@ -308,7 +304,7 @@ static void fsk4_3200_corrupted_cbar_test(void** state)
 
 	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
 	flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
-				   sizeof(working_raw_payload) - start * 2, &demod_payload[2], FRAME_BYTES);
+				   sizeof(working_raw_payload) - start * 2, demod_payload, FRAME_BYTES);
 
 	flex_state_t current_state = decode_demod_payload();
 
@@ -339,7 +335,7 @@ static void fsk4_3200_random_frame_test(void** state)
 	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
 	size_t len =
 		flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
-					   sizeof(working_raw_payload) - start * 2, &demod_payload[2], FRAME_BYTES);
+					   sizeof(working_raw_payload) - start * 2, demod_payload, FRAME_BYTES);
 
 	assert_int_equal(len, FRAME_BYTES);
 
@@ -355,7 +351,7 @@ static void fsk4_3200_degenerate_input_test(void** state)
 
 	// No signal
 	size_t demod_len =
-		flex_4fsk_sync(&payload, working_raw_payload, len, &demod_payload[2], FRAME_BYTES);
+		flex_4fsk_sync(&payload, working_raw_payload, len, demod_payload, FRAME_BYTES);
 	assert_int_equal(demod_len, 0);
 
 	// Constant DC offset
@@ -365,7 +361,7 @@ static void fsk4_3200_degenerate_input_test(void** state)
 		working_raw_payload[i + 1] = (uint8_t)(SYNTHETIC_DC_OFFSET << 2);
 	}
 	memset(&payload, 0, sizeof(flex_payload_t));
-	demod_len = flex_4fsk_sync(&payload, working_raw_payload, len, &demod_payload[2], FRAME_BYTES);
+	demod_len = flex_4fsk_sync(&payload, working_raw_payload, len, demod_payload, FRAME_BYTES);
 	assert_int_equal(demod_len, 0);
 
 	// Inverted polarity
@@ -380,7 +376,7 @@ static void fsk4_3200_degenerate_input_test(void** state)
 	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
 	memset(&payload, 0, sizeof(flex_payload_t));
 	demod_len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2], len - start * 2,
-							   &demod_payload[2], FRAME_BYTES);
+							   demod_payload, FRAME_BYTES);
 	assert_int_equal(demod_len, 0);
 }
 
@@ -395,18 +391,18 @@ static void fsk4_3200_isi_test(void** state)
 	{
 		memset(&payload, 0, sizeof(flex_payload_t));
 		memset(working_raw_payload, 0, sizeof(working_raw_payload));
-		memset(&demod_payload[2], 0, FRAME_BYTES);
+		memset(demod_payload, 0, FRAME_BYTES);
 
 		size_t len = build_isi_stream(channels[i][0], channels[i][1], channels[i][2]);
 		const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
 		size_t demod_len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
-										  len - start * 2, &demod_payload[2], FRAME_BYTES);
+										  len - start * 2, demod_payload, FRAME_BYTES);
 
 		print_message("amplitude %d, taps %d%%/%d%%: csi %d %d %d %d\n", channels[i][0],
 					  channels[i][1], channels[i][2], payload.dfe.csi[0], payload.dfe.csi[1],
 					  payload.dfe.csi[2], payload.dfe.csi[3]);
 		assert_int_equal(demod_len, FRAME_BYTES);
-		assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+		assert_memory_equal(demod_payload, SOURCE_FRAME, FRAME_BYTES);
 	}
 }
 
@@ -446,10 +442,10 @@ static void fsk4_3200_spike_test(void** state)
 
 	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
 	size_t demod_len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2], len - start * 2,
-									  &demod_payload[2], FRAME_BYTES);
+									  demod_payload, FRAME_BYTES);
 
 	assert_int_equal(demod_len, FRAME_BYTES);
-	assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+	assert_memory_equal(demod_payload, SOURCE_FRAME, FRAME_BYTES);
 }
 
 static void fsk4_3200_amplitude_range_test(void** state)
@@ -463,21 +459,21 @@ static void fsk4_3200_amplitude_range_test(void** state)
 	{
 		memset(&payload, 0, sizeof(flex_payload_t));
 		memset(working_raw_payload, 0, sizeof(working_raw_payload));
-		memset(&demod_payload[2], 0, FRAME_BYTES);
+		memset(demod_payload, 0, FRAME_BYTES);
 
 		size_t len = build_isi_stream(amplitudes[i], 0, 0);
 		size_t demod_len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2],
-										  len - start * 2, &demod_payload[2], FRAME_BYTES);
+										  len - start * 2, demod_payload, FRAME_BYTES);
 
 		assert_int_equal(demod_len, FRAME_BYTES);
-		assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+		assert_memory_equal(demod_payload, SOURCE_FRAME, FRAME_BYTES);
 	}
 
 	// Below the range, sync is rejected rather than producing garbage
 	memset(&payload, 0, sizeof(flex_payload_t));
 	size_t len = build_isi_stream(12, 0, 0);
 	size_t demod_len = flex_4fsk_sync(&payload, &working_raw_payload[start * 2], len - start * 2,
-									  &demod_payload[2], FRAME_BYTES);
+									  demod_payload, FRAME_BYTES);
 	assert_int_equal(demod_len, 0);
 }
 
@@ -491,10 +487,10 @@ static void fsk4_3200_unaligned_test(void** state)
 	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
 	size_t demod_len =
 		flex_4fsk_sync(&payload, &unaligned[1 + start * 2], sizeof(unaligned) - 1 - start * 2,
-					   &demod_payload[2], FRAME_BYTES);
+					   demod_payload, FRAME_BYTES);
 
 	assert_int_equal(demod_len, FRAME_BYTES);
-	assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+	assert_memory_equal(demod_payload, SOURCE_FRAME, FRAME_BYTES);
 }
 
 #pragma mark - Public Functions -

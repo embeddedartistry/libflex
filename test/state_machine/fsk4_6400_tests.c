@@ -13,7 +13,7 @@
 #define FRAME_BYTES_6400BPS (11 * BYTES_TO_ADVANCE_PER_BLOCK_6400BPS)
 
 static flex_payload_t payload = {0};
-static uint8_t working_raw_payload[2 + FRAME_BYTES_6400BPS] = {0};
+static uint8_t working_raw_payload[FRAME_BYTES_6400BPS] = {0};
 static flex_frame_t source_frame = {0};
 
 static struct
@@ -103,7 +103,7 @@ static void put_phase_6400(const uint8_t* source, uint8_t source_phase, uint8_t 
 	{
 		for(uint8_t word = 0; word < 8; word++)
 		{
-			put_flex_word_6400(&working_raw_payload[2 + block * BYTES_TO_ADVANCE_PER_BLOCK_6400BPS],
+			put_flex_word_6400(&working_raw_payload[block * BYTES_TO_ADVANCE_PER_BLOCK_6400BPS],
 							   word, phase, source_frame.blocks[block].word[word]);
 		}
 	}
@@ -116,7 +116,7 @@ static void put_invalid_phase_6400(uint8_t phase)
 	{
 		for(uint8_t word = 0; word < 8; word++)
 		{
-			put_flex_word_6400(&working_raw_payload[2 + block * BYTES_TO_ADVANCE_PER_BLOCK_6400BPS],
+			put_flex_word_6400(&working_raw_payload[block * BYTES_TO_ADVANCE_PER_BLOCK_6400BPS],
 							   word, phase, 0xFFFFFFFF);
 		}
 	}
@@ -129,7 +129,7 @@ static void fsk4_6400_put_word_test(void** state)
 	{
 		for(uint8_t word = 0; word < 8; word++)
 		{
-			put_flex_word_6400(&working_raw_payload[2], word, phase,
+			put_flex_word_6400(working_raw_payload, word, phase,
 							   0x01234567UL * (uint32_t)(word + 1) ^ ((uint32_t)phase << 28));
 		}
 	}
@@ -139,7 +139,7 @@ static void fsk4_6400_put_word_test(void** state)
 		for(uint8_t word = 0; word < 8; word++)
 		{
 			assert_int_equal(
-				get_flex_word(&working_raw_payload[2], word, FLEX_MODE_4FSK_6400BPS, phase),
+				get_flex_word(working_raw_payload, word, FLEX_MODE_4FSK_6400BPS, phase),
 				0x01234567UL * (uint32_t)(word + 1) ^ ((uint32_t)phase << 28));
 		}
 	}
@@ -149,8 +149,6 @@ static void fsk4_6400_test(void** state)
 {
 	flex_state_t current_state = FLEX_STATE_4FSK_RX;
 
-	working_raw_payload[0] = 0x12; // C-bar
-	working_raw_payload[1] = 0x7b;
 	put_phase_6400(fsk2_3200_alpha, 0, 0);
 	put_invalid_phase_6400(1);
 	put_phase_6400(fsk2_3200_short_addr_phase_b, 1, 2);

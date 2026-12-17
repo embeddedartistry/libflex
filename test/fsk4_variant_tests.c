@@ -97,7 +97,7 @@ static unsigned decode_source(const uint8_t* source, msg_t* out)
 static unsigned decode_variant(const variant_t* v, msg_t* out, size_t* demod_bytes)
 {
 	static uint8_t raw[8192];
-	static uint8_t frame[2 + FRAME_BYTES];
+	static uint8_t frame[FRAME_BYTES];
 	flex_payload_t payload;
 
 	// Whole samples only (a trailing odd byte is ignored), plus one pad sample for the DFE delay
@@ -109,10 +109,8 @@ static unsigned decode_variant(const variant_t* v, msg_t* out, size_t* demod_byt
 	// flex_4fsk_sync() searches the first 8 samples for C-bar
 	size_t start = v->c_bar_start > 4 ? v->c_bar_start - 4 : 0;
 	memset(&payload, 0, sizeof(payload));
-	frame[0] = 0x12;
-	frame[1] = 0x7b;
 	*demod_bytes =
-		flex_4fsk_sync(&payload, &raw[start * 2], even + 2 - start * 2, &frame[2], FRAME_BYTES);
+		flex_4fsk_sync(&payload, &raw[start * 2], even + 2 - start * 2, frame, FRAME_BYTES);
 
 	memset(&payload, 0, sizeof(payload));
 	memset(out, 0, sizeof(msg_t) * MAX_MSGS);
@@ -158,7 +156,7 @@ static void fsk4_variant_payload_reuse_test(void** state)
 	static msg_t expected[MAX_MSGS];
 	static msg_t actual[MAX_MSGS];
 	static uint8_t raw[8192];
-	static uint8_t frame[2 + FRAME_BYTES];
+	static uint8_t frame[FRAME_BYTES];
 	static flex_payload_t payload;
 	const size_t order[] = {0, 6, 0, 3, 7};
 
@@ -175,11 +173,9 @@ static void fsk4_variant_payload_reuse_test(void** state)
 		memset(raw, 0, sizeof(raw));
 		memcpy(raw, v->data, even);
 		size_t start = v->c_bar_start > 4 ? v->c_bar_start - 4 : 0;
-		frame[0] = 0x12;
-		frame[1] = 0x7b;
 
 		size_t demod_bytes =
-			flex_4fsk_sync(&payload, &raw[start * 2], even + 2 - start * 2, &frame[2], FRAME_BYTES);
+			flex_4fsk_sync(&payload, &raw[start * 2], even + 2 - start * 2, frame, FRAME_BYTES);
 		assert_int_equal(demod_bytes, FRAME_BYTES);
 
 		memset(actual, 0, sizeof(actual));
