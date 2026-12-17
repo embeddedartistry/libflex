@@ -163,8 +163,9 @@ typedef struct
 
 typedef struct
 {
-	/// Tracks the frequency offset during 4-FSK reception
-	int16_t offset;
+	/// Residual DC (frequency) offset tracked during 4-FSK reception, relative to csi[3],
+	/// in equalizer output units (inner symbol levels at +/-2^19)
+	int32_t offset;
 	/// Shift register used to hold detected bits
 	uint8_t shift_reg;
 	/// Counts the dibits in the shift register

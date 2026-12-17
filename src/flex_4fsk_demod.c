@@ -440,8 +440,25 @@ bool csi_is_valid(const int16_t csi[4])
  * DFE *
  ******/
 
-#undef DFE_DCOFFSET
-#define DFE_DCOFFSET_SHIFT 7
+/// Decision-directed DC offset tracking.
+///
+/// csi_compute() estimates the DC offset (csi[3]) once, from C-bar, and the caller subtracts
+/// it from every sample. Any drift after sync (e.g., LO or AFC drift over a 1.875 s frame) is
+/// not seen by that estimate. With tracking enabled, dfe_compute() also removes a residual
+/// offset, which starts at 0 (i.e., at csi[3]) and is updated after every decision from the
+/// error between the equalizer output and the ideal level of the decided symbol:
+///
+///     offset -= clamp(dp - ideal, -2^19, 2^19) >> DFE_DC_TRACKING_SHIFT
+///
+/// dp is scaled so that the inner levels sit at +/-2^19, so the loop gain does not depend on
+/// the signal amplitude. The error is clamped to half the decision distance so a single
+/// wrong (or wrapped) decision moves the estimate by at most 2^-SHIFT of the inner level.
+/// The loop time constant is 2^SHIFT symbols. Enabled by FLEX_4FSK_DC_TRACKING (see
+/// flex_decoder.h).
+#ifndef DFE_DC_TRACKING_SHIFT
+#define DFE_DC_TRACKING_SHIFT 6
+#endif
+#define DFE_DC_TRACKING_ERR_MAX ((int32_t)1 << 19)
 
 void dfe_compute_coeff(dfe_t* dfe)
 {
@@ -497,8 +514,8 @@ void dfe_compute(dfe_t* dfe, int16_t sample)
 {
 	uint8_t dec;
 	int32_t dp = dfe->dfe_b[dfe->shift_reg & 3];
-#if defined(DFE_DCOFFSET)
-	dp += (int32_t)dfe->offset * 256;
+#if FLEX_4FSK_DC_TRACKING
+	dp += dfe->offset;
 #endif
 	dp += dfe->sample * (int32_t)dfe->dfe_f[0];
 	dfe->sample = sample;
@@ -516,12 +533,6 @@ void dfe_compute(dfe_t* dfe, int16_t sample)
 		}
 		dec = (uint8_t)level;
 	}
-	{
-		int16_t x = dfe->offset + (dp >> 8);
-		x >>= DFE_DCOFFSET_SHIFT;
-		x = dfe->offset - x;
-		dfe->offset = x;
-	}
 	dfe->shift_reg <<= 2;
 	dec += 0x20;
 	if(dec & 0x80)
@@ -529,6 +540,17 @@ void dfe_compute(dfe_t* dfe, int16_t sample)
 	dec >>= 4;
 	if(dec & 0xfc)
 		dec = 3;
+#if FLEX_4FSK_DC_TRACKING
+	{
+		// Ideal levels for dec = 0..3 are -3, -1, +1, +3 (x 2^19)
+		int32_t err = dp - ((int32_t)dec * 2 - 3) * ((int32_t)1 << 19);
+		if(err > DFE_DC_TRACKING_ERR_MAX)
+			err = DFE_DC_TRACKING_ERR_MAX;
+		else if(err < -DFE_DC_TRACKING_ERR_MAX)
+			err = -DFE_DC_TRACKING_ERR_MAX;
+		dfe->offset -= err >> DFE_DC_TRACKING_SHIFT;
+	}
+#endif
 	dec ^= (dec >> 1);
 	dfe->shift_reg |= dec;
 	++dfe->count;

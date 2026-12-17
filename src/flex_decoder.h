@@ -52,8 +52,16 @@ bool csi_is_valid(const int16_t csi[4]);
 /// Computes the DFE coefficients (dfe_f, dfe_b) from the channel state information
 void dfe_compute_coeff(dfe_t* dfe);
 
+/// Set to 0 to disable decision-directed DC offset tracking in dfe_compute(). The DC offset is
+/// then frozen at the csi[3] estimate made from C-bar.
+#ifndef FLEX_4FSK_DC_TRACKING
+#define FLEX_4FSK_DC_TRACKING 1
+#endif
+
 /// Feeds one (DC-corrected) sample into the DFE, shifting the decided dibit for the
-/// previous sample into dfe->shift_reg and incrementing dfe->count.
+/// previous sample into dfe->shift_reg and incrementing dfe->count. With
+/// FLEX_4FSK_DC_TRACKING, the residual DC offset left after subtracting csi[3] is tracked in
+/// dfe->offset.
 void dfe_compute(dfe_t* dfe, int16_t sample);
 
 /**
