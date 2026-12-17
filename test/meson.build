@@ -8,6 +8,7 @@ test_files = [
 	'fsk2_3200_tests.c',
 	'fsk4_1600_tests.c',
 	'fsk4_3200_tests.c',
+	'fsk4_sync_tests.c',
 	'fsk4_variant_tests.c',
 	'state_machine/sync_tests.c',
 	'state_machine/fsk2_1600_tests.c',

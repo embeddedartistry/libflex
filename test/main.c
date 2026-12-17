@@ -23,6 +23,7 @@ int main(void)
 	overall_result |= fsk2_3200_tests();
 	overall_result |= fsk4_1600_tests();
 	overall_result |= fsk4_3200_tests();
+	overall_result |= fsk4_sync_tests();
 	overall_result |= fsk4_variant_tests();
 
 	return overall_result;
