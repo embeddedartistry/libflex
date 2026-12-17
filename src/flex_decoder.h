@@ -29,7 +29,7 @@ flex_state_t check_sync_a1(flex_payload_t* flex_payload, uint16_t value);
 int flex_invc_correlator(const int16_t* p);
 
 /// Finds the exact symbol timing: the offset (in samples, 0-7) with the best C-bar correlation.
-/// payload must hold at least 16 bytes of conditioned (int16_t) samples.
+/// payload must hold at least 15 conditioned (int16_t) samples.
 unsigned sync_4fsk_find_peak(const uint8_t* payload, size_t len);
 
 /// Converts len bytes of AX5043 big-endian soft samples into host int16_t values (scaled >> 2).

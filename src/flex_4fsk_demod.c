@@ -71,7 +71,8 @@ unsigned sync_4fsk_find_peak(const uint8_t* payload, size_t len)
 	unsigned best_index = 0;
 	int best_corr = 0;
 
-	assert(len >= 16);
+	// 8 offsets of an 8-sample correlation
+	assert(len >= (15 * sizeof(int16_t)));
 
 	for(int i = 0; i < 8; i++)
 	{
