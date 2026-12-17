@@ -481,6 +481,22 @@ static void fsk4_3200_amplitude_range_test(void** state)
 	assert_int_equal(demod_len, 0);
 }
 
+static void fsk4_3200_unaligned_test(void** state)
+{
+	// Soft-bit samples are read from a byte buffer that need not be aligned for int16_t
+	static uint8_t unaligned[1 + FSK4_3200_SYNTHETIC_WITH_SYNC_SIZE + 2];
+	memset(unaligned, 0, sizeof(unaligned));
+	memcpy(&unaligned[1], fsk4_3200_synthetic_with_sync, FSK4_3200_SYNTHETIC_WITH_SYNC_SIZE);
+
+	const size_t start = FSK4_3200_SYNTHETIC_C_BAR_START - 4;
+	size_t demod_len =
+		flex_4fsk_sync(&payload, &unaligned[1 + start * 2], sizeof(unaligned) - 1 - start * 2,
+					   &demod_payload[2], FRAME_BYTES);
+
+	assert_int_equal(demod_len, FRAME_BYTES);
+	assert_memory_equal(&demod_payload[2], SOURCE_FRAME, FRAME_BYTES);
+}
+
 #pragma mark - Public Functions -
 
 int fsk4_3200_tests(void)
@@ -500,6 +516,7 @@ int fsk4_3200_tests(void)
 		cmocka_unit_test_setup_teardown(fsk4_3200_isi_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_spike_test, testSetup, testTeardown),
 		cmocka_unit_test_setup_teardown(fsk4_3200_amplitude_range_test, testSetup, testTeardown),
+		cmocka_unit_test_setup_teardown(fsk4_3200_unaligned_test, testSetup, testTeardown),
 	};
 
 	return cmocka_run_group_tests(fsk4_3200_test_list, NULL, NULL);

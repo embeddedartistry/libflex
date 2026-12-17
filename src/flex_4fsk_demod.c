@@ -1,6 +1,7 @@
 #include "flex_decoder.h"
 #include <assert.h>
 #include <stdlib.h>
+#include <string.h>
 
 #ifdef DEBUG
 #include <stdio.h>
@@ -58,7 +59,7 @@ void condition_data_4fsk(uint8_t* payload, size_t len, uint8_t* decoded)
 	{
 		int16_t x = (int16_t)(uint16_t)((payload[counter] << 8) | payload[counter + 1]);
 		x >>= 2;
-		*((int16_t*)(&decoded[counter])) = x;
+		memcpy(&decoded[counter], &x, sizeof(x));
 		counter += 2;
 	} while(--adjusted_length);
 }

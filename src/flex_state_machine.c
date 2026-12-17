@@ -2,6 +2,7 @@
 #include "flex_decoder.h"
 #include "flex_defs.h"
 #include <assert.h>
+#include <string.h>
 
 #ifdef DEBUG
 #include <stdio.h>
@@ -37,8 +38,10 @@ flex_state_t initial_rx_handler(flex_payload_t* flex_payload, const uint8_t* pay
 	}
 	else
 	{
-		uint16_t* sync_a2_hdr = (uint16_t*)&payload[2];
-		uint16_t sync_a2_hdr_swapped = SWAP_ENDIAN_16(*sync_a2_hdr);
+		// The payload buffer may not be aligned, so copy out each field
+		uint16_t sync_a2_hdr;
+		memcpy(&sync_a2_hdr, &payload[2], sizeof(sync_a2_hdr));
+		uint16_t sync_a2_hdr_swapped = SWAP_ENDIAN_16(sync_a2_hdr);
 		if(count_set_bits(sync_a2_hdr_swapped ^ (uint16_t)~FLEX_SYNC_A2) > 4)
 		{
 			debug_printf("Invalid sync A2 value: 0x%x, expected: 0x%x\n", sync_a2_hdr_swapped,
@@ -46,14 +49,16 @@ flex_state_t initial_rx_handler(flex_payload_t* flex_payload, const uint8_t* pay
 			return FLEX_STATE_WAIT_FOR_RX;
 		}
 
-		uint16_t* sync_a1_hdr = (uint16_t*)payload;
-		next_state = check_sync_a1(flex_payload, *sync_a1_hdr);
+		uint16_t sync_a1_hdr;
+		memcpy(&sync_a1_hdr, payload, sizeof(sync_a1_hdr));
+		next_state = check_sync_a1(flex_payload, sync_a1_hdr);
 
 		if(next_state != FLEX_STATE_WAIT_FOR_RX)
 		{
-			debug_printf("FIW Raw, unswapped: 0x%x\n", *(uint32_t*)(&payload[4]));
-			next_state = process_fiw(SWAP_ENDIAN_32(*(uint32_t*)(&payload[4])),
-									 &flex_payload->frame, next_state);
+			uint32_t fiw_raw;
+			memcpy(&fiw_raw, &payload[4], sizeof(fiw_raw));
+			debug_printf("FIW Raw, unswapped: 0x%x\n", fiw_raw);
+			next_state = process_fiw(SWAP_ENDIAN_32(fiw_raw), &flex_payload->frame, next_state);
 		}
 	}
 
@@ -80,8 +85,9 @@ flex_state_t rx_fsk_handler(flex_payload_t* flex_payload, const uint8_t* payload
 	debug_printf("Interpreting 2-FSK Message (len: %lu)\n", len);
 
 	// First thing: check that C-bar is correct and in the first two bytes, or we've failed to RX
-	const uint16_t* sync_c_hdr = (const uint16_t*)(&payload[offset]);
-	uint16_t sync_c_hdr_swapped = SWAP_ENDIAN_16(*sync_c_hdr);
+	uint16_t sync_c_hdr;
+	memcpy(&sync_c_hdr, &payload[offset], sizeof(sync_c_hdr));
+	uint16_t sync_c_hdr_swapped = SWAP_ENDIAN_16(sync_c_hdr);
 	if(count_set_bits(sync_c_hdr_swapped ^ (uint16_t)~FLEX_SYNC_C) > 4)
 	{
 		debug_printf("Invalid sync C value: 0x%x, expected: 0x%x\n", sync_c_hdr_swapped,
@@ -203,14 +209,14 @@ size_t handle_4fsk_rx(flex_payload_t* flex_payload, uint8_t* buffer, size_t rema
 	// Condition bytes in payload
 	condition_data_4fsk(rx_payload, len, rx_payload);
 
-	// Converted values represent the input types but as an int16_t instead of uint8_t.
-	int16_t* rx_payload_converted = (int16_t*)rx_payload;
 	size_t len_converted = len >> 1;
 	size_t added_count = 0;
 
 	for(unsigned i = 0; i < len_converted; i++)
 	{
-		int16_t value = rx_payload_converted[i];
+		// rx_payload may not be aligned for int16_t access
+		int16_t value;
+		memcpy(&value, &rx_payload[i * sizeof(value)], sizeof(value));
 		value -= flex_payload->dfe.csi[3];
 		dfe_compute(&flex_payload->dfe, value);
 		if(flex_payload->dfe.count & 0xFC)
